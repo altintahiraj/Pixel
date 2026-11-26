@@ -170,7 +170,7 @@ agents:
       - B3 A sentence with a date or a pace/status word (ahead, behind, on track, ready, ...) that its cited messages do not contain is dropped. The brief never states pace, dates or status beyond the facts.
       - B4 Offline, on any LLM error, or when no LLM sentence survives the checks, a template lists the facts by date with their sources.
       - B5 Answers follow B1-B3; when the evidence does not answer the question (or nothing survives the checks) the answer is "No evidence about this yet." Asking is read-only - nothing is stored or changed.
-      - B6 Offline or on an LLM error, the answer lists the facts whose subject, value or quote shares a word with the question, with their sources; with none, "No evidence about this yet."
+      - B6 Offline or on an LLM error - a question about why / behind / late / blocked / delayed / risk is answered from the case's forecast (pace, days, projected and target date) and each reason with its source ids; a question about progress / milestones / ready from the milestones (and the readiness suggestion or validation) with their evidence; anything else lists the facts whose subject, value or quote shares a word with the question; with none, "No evidence about this yet."
     human_check: The user reads the brief and the answers as summaries; every sentence links to its source.
 
 skills:
