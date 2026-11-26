@@ -27,7 +27,18 @@ function portfolio() {
       } finally {
         this.loading = false;
         setTimeout(() => { this.animate = true; }, 250);
+        this.$nextTick(() => this.mountGalaxy());
       }
+    },
+
+    mountGalaxy() {
+      if (!this.cases.length || !window.Galaxy || !this.$refs.galaxy) return;
+      const g = Galaxy.mount(this.$refs.galaxy, this.$refs.gtip, this.cases, (c) => this.open(c.case_id));
+      const sync = () => {
+        const shown = new Set(this.visible.map((c) => c.case_id));
+        g.setDim((c) => !shown.has(c.case_id));
+      };
+      this.$watch('filter', sync); this.$watch('statusFilter', sync); this.$watch('q', sync);
     },
 
     count(type) { return this.cases.filter((c) => (c.flags || []).some((f) => f.type === type)).length; },

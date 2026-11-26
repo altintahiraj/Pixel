@@ -80,6 +80,7 @@ function caseView() {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         el.classList.remove('evidence-focus'); void el.offsetWidth; el.classList.add('evidence-focus');
         setTimeout(() => el.classList.remove('evidence-focus'), 2500);
+        setTimeout(() => window.fxBeam && fxBeam(el.querySelector('mark.receipt-active') || el), 520);
       });
     },
     // Receipt for a flag/check/action: first source, quote of the flag or of a fact from that source.
@@ -121,7 +122,11 @@ function caseView() {
       if (/password|passwd|token:/i.test(m.text)) { m.error = 'This looks like it contains credentials. Remove them before saving.'; return; }
       this.busy = true;
       try {
-        const res = await PixelClient.previewEvidence(this.id, { text: m.text, from_role: m.from_role, date: m.date });
+        // Keep the scan visible for at least a moment so people can see the AI reading the text.
+        const [res] = await Promise.all([
+          PixelClient.previewEvidence(this.id, { text: m.text, from_role: m.from_role, date: m.date }),
+          new Promise((r) => setTimeout(r, 1300)),
+        ]);
         m.facts = res.facts || [];
         m.rejected = res.rejected || [];
         m.keep = {};
@@ -139,7 +144,7 @@ function caseView() {
         this.c = res.case || res;
         m.open = false;
         this.say('Evidence saved. Status, flags and actions were recalculated.');
-        this.flashChanged(res.changed || []);
+        this.flashChanged([...(res.changed || []), 'status']);
         this.loadAudit();
       } catch (e) { m.error = e.message; }
       finally { this.busy = false; }
@@ -150,6 +155,10 @@ function caseView() {
           document.querySelectorAll(`[data-key="${CSS.escape(key)}"]`).forEach((el) => {
             el.classList.remove('changed-flash'); void el.offsetWidth; el.classList.add('changed-flash');
           });
+          if (key === 'status') {
+            const b = document.getElementById('status-badge');
+            if (b) { b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); }
+          }
           if (key.startsWith('evidence:')) this.focus(key.slice(9), null);
         });
       });

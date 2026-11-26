@@ -72,6 +72,30 @@
     })(start);
   };
 
+  // ---------- receipt beam: light travels from the clicked icon to the quoted sentence ----------
+  let lastClick = null;
+  document.addEventListener('click', (e) => { lastClick = (e.target.closest && e.target.closest('button,a')) || e.target; }, true);
+  window.fxBeam = function (toEl) {
+    const from = lastClick;
+    if (reduce || !from || !toEl || !document.body.contains(from)) return;
+    const a = from.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    if (!a.width || !b.width) return;
+    const x1 = a.left + a.width / 2, y1 = a.top + a.height / 2, x2 = b.left + Math.min(b.width, 60) / 2 + 4, y2 = b.top + b.height / 2;
+    const mx = (x1 + x2) / 2, my = Math.min(y1, y2) - 80;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'fx-beam');
+    svg.innerHTML = `<defs><linearGradient id="beamg" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#a5b4fc"/><stop offset=".5" stop-color="#f0abfc"/><stop offset="1" stop-color="#fde047"/></linearGradient>
+        <filter id="beamblur"><feGaussianBlur stdDeviation="3"/></filter></defs>
+      <path d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="url(#beamg)" stroke-width="7" fill="none" filter="url(#beamblur)" opacity=".7" class="beam-path"/>
+      <path d="M${x1},${y1} Q${mx},${my} ${x2},${y2}" stroke="url(#beamg)" stroke-width="2.5" fill="none" class="beam-path"/>
+      <circle r="6" fill="#fde047" class="beam-dot"><animateMotion dur=".7s" fill="freeze" path="M${x1},${y1} Q${mx},${my} ${x2},${y2}"/></circle>
+      <circle cx="${x2}" cy="${y2}" r="4" fill="none" stroke="#fde047" stroke-width="2" class="beam-ring"/>`;
+    document.body.appendChild(svg);
+    setTimeout(() => svg.remove(), 1600);
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.add('cinema');
     starfield();

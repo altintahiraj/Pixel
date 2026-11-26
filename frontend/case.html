@@ -112,7 +112,7 @@
           <div class="panel enter3d p-4" style="--i:2" data-key="status">
             <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Evidence says</div>
             <div class="mt-2 flex items-center gap-3">
-              <span class="px-3 py-1.5 rounded-md text-base font-semibold" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
+              <span id="status-badge" class="px-3 py-1.5 rounded-md text-base font-semibold inline-block" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
               <span class="text-sm" :class="Ui.confidenceClass(c.confidence)">Confidence: <b x-text="c.confidence"></b></span>
               <span class="ml-auto text-xs text-slate-400">Tracker says: <span x-text="c.record.tracker_status"></span></span>
             </div>
@@ -238,7 +238,7 @@
                   <template x-for="(step, i) in ['requested','approved','usable']" :key="step">
                     <div class="flex items-center gap-1">
                       <span class="px-2 py-0.5 rounded-full border"
-                        :class="accessStep(a) > i ? (a.usable ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-700 text-white border-slate-700') : (accessStep(a) === i ? 'border-red-400 text-red-700 bg-red-50' : 'border-slate-200 text-slate-400')"
+                        :class="accessStep(a) > i ? (a.usable ? 'bg-emerald-600 text-white border-emerald-600 flow' : 'bg-slate-700 text-white border-slate-700') : (accessStep(a) === i ? 'border-red-400 text-red-700 bg-red-50' : 'border-slate-200 text-slate-400')"
                         x-text="step"></span>
                       <span x-show="i < 2" class="text-slate-300">&rarr;</span>
                     </div>
@@ -365,9 +365,15 @@
       </div>
 
       <div x-show="modal.step === 'input'">
-        <label class="block text-xs text-slate-500">Email, check-in or note
-          <textarea x-model="modal.text" rows="6" class="mt-1 w-full border border-slate-300 rounded-md p-2 text-sm" placeholder="Paste the text here. Never paste passwords."></textarea>
-        </label>
+        <label class="block text-xs text-slate-500">Email, check-in or note</label>
+        <div class="scan-wrap mt-1">
+          <textarea x-model="modal.text" rows="6" :readonly="busy" class="w-full border border-slate-300 rounded-md p-2 text-sm" placeholder="Paste the text here. Never paste passwords."></textarea>
+          <template x-if="busy">
+            <div class="absolute inset-0"><div class="scan-grid"></div><div class="scan-line"></div>
+              <div class="absolute bottom-2 right-3 text-[11px] font-semibold text-indigo-700 bg-white/80 rounded px-2 py-0.5">AI is reading: extracting facts and quotes</div>
+            </div>
+          </template>
+        </div>
         <div class="grid grid-cols-2 gap-3 mt-3">
           <label class="block text-xs text-slate-500">Sender role
             <select x-model="modal.from_role" class="mt-1 w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm">
@@ -389,8 +395,8 @@
       <div x-show="modal.step === 'review'">
         <p class="text-sm text-slate-600 mb-2">The AI extracted these facts. Each one quotes the text word for word. Untick anything that is wrong before saving.</p>
         <div class="border border-slate-200 rounded-md divide-y divide-slate-100 max-h-72 overflow-y-auto">
-          <template x-for="f in modal.facts" :key="f.fact_id">
-            <label class="flex items-start gap-3 p-3 cursor-pointer hover:bg-slate-50">
+          <template x-for="(f, n) in modal.facts" :key="f.fact_id">
+            <label class="flex items-start gap-3 p-3 cursor-pointer hover:bg-slate-50 fact-in" :style="`--i:${n}`">
               <input type="checkbox" x-model="modal.keep[f.fact_id]" class="mt-1">
               <div class="text-sm">
                 <div><span class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" x-text="f.type"></span>
