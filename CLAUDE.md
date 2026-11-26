@@ -132,6 +132,8 @@ pace_self_reported, projected_ready_date, milestones, reasons, suggested_adjustm
   (.txt, .eml, .md or .pdf, up to 1 MB; a PDF without a text layer is refused with 422).
 - `GET /api/cases/{id}/brief`: Progress Brief (agent `brief`, rules B1-B4): cited paragraphs from this person's
   evidence only, `generated_by` llm or template; cached in the `briefs` table, regenerated when evidence changes.
+- `POST /api/cases/{id}/ask {question}` -> `{answer, source_ids, generated_by}` (same agent, rules B5-B6): cited,
+  read-only, "No evidence about this yet." when the evidence does not answer; offline it lists matching facts.
 - `POST /api/cases/{id}/target {new_date, reason}`: 400 without a reason; stored and audited.
 - `POST /api/cases/{id}/validation {level, source_id, note}`: `source_id` must be evidence of that case from a
   Technical Lead or Technical Manager; marks M5 reached with that receipt and settles readiness; audited.

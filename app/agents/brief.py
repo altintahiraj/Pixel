@@ -107,3 +107,61 @@ def build(case: dict, evidence: list[dict], facts: list[dict], as_of: str) -> di
 
 def signature(evidence: list[dict]) -> str:
     return json.dumps(sorted(e["evidence_id"] for e in evidence if e.get("type") != "tracker"))
+
+
+# ---------- Ask about this person (same agent, skill answer_question) ----------
+
+NO_EVIDENCE = "No evidence about this yet."
+STOP = {"the", "and", "for", "has", "have", "does", "did", "is", "are", "was", "what", "when", "who", "how", "why",
+        "with", "about", "this", "that", "there", "any", "yet", "his", "her", "their", "from", "can", "will", "still",
+        "been", "get", "got", "she", "he", "they", "which", "where", "status", "person"}
+
+ASK_PROMPT = """Answer one question about one person, using ONLY the messages below. Return JSON only:
+{{"answer": "..."}}
+Rules:
+- End EVERY sentence with the ids of the messages it uses, in brackets, e.g. "Nova VPN is active [EV-002]."
+- If the messages do not answer the question, return {{"answer": "{none}"}}.
+- Do not add dates, judgements, pace or status that the messages do not state. Do not decide or recommend anything.
+
+Person: {employee}
+Question: {question}
+Messages:
+{messages}"""
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) >= 3 and w not in STOP}
+
+
+def offline_answer(question: str, evidence: list[dict], facts: list[dict]) -> dict:
+    """B6 offline: the facts whose subject, value or quote share a word with the question, with sources."""
+    _, usable = inputs(evidence, facts)
+    want = _words(question)
+    hits = [f for f in usable if want & _words(f"{f['subject']} {f['value']} {f['quote']}")]
+    if not hits:
+        return dict(answer=NO_EVIDENCE, source_ids=[], generated_by="template")
+    hits.sort(key=lambda f: (f.get("date") or "", f["fact_id"]))
+    lines = [f"{_fmt(f.get('date'))}: {f['subject']}: {f['value']} (\"{f['quote']}\") [{f['source_id']}]" for f in hits]
+    return dict(answer="\n".join(lines), source_ids=list(dict.fromkeys(f["source_id"] for f in hits)),
+                generated_by="template")
+
+
+def ask(case: dict, evidence: list[dict], facts: list[dict], question: str) -> dict:
+    """B5 read-only answer from this person's evidence; every sentence cited and checked like the brief."""
+    messages, _ = inputs(evidence, facts)
+    if not messages:
+        return dict(answer=NO_EVIDENCE, source_ids=[], generated_by="template")
+    prompt = ASK_PROMPT.format(employee=case["employee"], question=question.strip(), none=NO_EVIDENCE,
+                               messages="\n".join(f"[{e['evidence_id']}] {e['date']} from {e.get('from_role')}: {e['text']}"
+                                                  for e in messages))
+    try:
+        answer = llm.complete_json(prompt, '{"answer": str}')
+        text = answer.get("answer") if isinstance(answer, dict) else None
+    except Exception:
+        return offline_answer(question, evidence, facts)
+    if not isinstance(text, str) or not text.strip() or text.strip().rstrip(".") == NO_EVIDENCE.rstrip("."):
+        return dict(answer=NO_EVIDENCE, source_ids=[], generated_by="llm")
+    kept = checked([{"text": text}], messages)
+    if not kept:
+        return dict(answer=NO_EVIDENCE, source_ids=[], generated_by="llm")
+    return dict(answer=kept[0]["text"], source_ids=kept[0]["source_ids"], generated_by="llm")

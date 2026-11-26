@@ -55,6 +55,10 @@ class ReadinessDecision(BaseModel):
     reason: str | None = None
 
 
+class AskIn(BaseModel):
+    question: str | None = None
+
+
 class TargetIn(BaseModel):
     new_date: str | None = None
     reason: str | None = None
@@ -317,6 +321,22 @@ def progress_brief(case_id: str):
         out = brief.build(c, c["evidence"], c["facts"], c["as_of"])
         db.save_brief(conn, case_id, sig, out)
         return out
+
+
+@app.post("/api/cases/{case_id}/ask")
+def ask_about_person(case_id: str, body: AskIn):
+    """Ask about this person: a cited answer from this person's evidence only (same agent as the brief).
+    Read-only: nothing is stored or changed."""
+    _needs_pipeline()
+    question = (body.question or "").strip()
+    if not question:
+        raise HTTPException(400, "Ask a question")
+    if len(question) > 500:
+        raise HTTPException(400, "Keep the question under 500 characters")
+    with db.session() as conn:
+        _known(conn, case_id)
+        c = pipeline.run_case(case_id, None, conn, explain=False)
+    return brief.ask(c, c["evidence"], c["facts"], question)
 
 
 def _case_of_action(conn, action_id: str) -> str | None:

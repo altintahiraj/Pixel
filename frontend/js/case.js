@@ -38,6 +38,7 @@ function caseView() {
     // progress brief and document upload
     brief: null,
     briefLoading: false,
+    q: { text: '', busy: false, result: null, error: '' },
     up: { open: false, file: null, from_role: 'Access Support', date: '', error: '', busy: false },
 
     async init() {
@@ -67,6 +68,14 @@ function caseView() {
       this.briefLoading = true;
       try { this.brief = await PixelClient.getBrief(this.id); } catch (e) { this.brief = null; }
       this.briefLoading = false;
+    },
+    async askQuestion() {
+      const text = this.q.text.trim();
+      if (!text || this.q.busy) return;
+      this.q.busy = true; this.q.error = ''; this.q.result = null;
+      try { this.q.result = Object.assign({ question: text }, await PixelClient.ask(this.id, text)); }
+      catch (e) { this.q.error = e.message; }
+      finally { this.q.busy = false; }
     },
     get upReady() { return !!(this.up.file && this.up.from_role && this.up.date) && !this.up.busy; },
     async uploadDoc() {
