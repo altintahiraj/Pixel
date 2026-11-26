@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pixel · Case</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="js/api.js"></script>
+</head>
+<!-- STARTER PAGE for the frontend team: evidence timeline (left), status + checklist (middle), next actions (right).
+     See "Users and screens" in the team doc. Loads the case from ?id=ONB-002 -->
+<body class="bg-slate-50 p-6" x-data="{ c: null }"
+      x-init="c = await api.caseDetail(new URLSearchParams(location.search).get('id') || 'ONB-002')">
+  <a href="index.html" class="text-sm text-blue-700">&larr; Portfolio</a>
+  <template x-if="c">
+    <div>
+      <h1 class="text-xl font-semibold mt-2" x-text="c.employee + ' · ' + c.evidence_status"></h1>
+      <p class="text-slate-600 mb-4" x-text="c.status_explanation"></p>
+      <pre class="bg-white border rounded p-4 text-xs overflow-auto" x-text="JSON.stringify(c, null, 2)"></pre>
+    </div>
+  </template>
+</body>
+</html>

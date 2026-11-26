@@ -1,0 +1,63 @@
+# Executable specification: the Validator and Status Reconciler read these values.
+# Values marked "assumption" are to be confirmed with the Business Owner at the checkpoint.
+
+reference_date: "2026-10-14"        # scenario "today" (latest date in the supplied data)
+
+thresholds:
+  stale_after_days: 7               # assumption
+  unanswered_after_working_days: 3  # assumption
+  default_action_due_working_days: 2
+
+required_fields: [project, manager, start_date, movement]
+
+access_states: [requested, approved, usable]   # only "usable" counts as done
+access_done_state: usable
+
+# Who has the final say on technical readiness, strongest first.
+readiness_authority:                # assumption: Technical Lead wins
+  - Technical Lead
+  - Technical Manager
+  - Line Manager
+  - Employee
+  - Tracker
+
+readiness_levels:
+  - Shadowing
+  - Supported
+  - Partially Ready
+  - Ready with Support
+  - Ready
+
+special_statuses:
+  blocked: Blocked
+  insufficient: "Can't judge yet"
+
+tracker_status_map:
+  "Pre-Onboarding": PRE_ONBOARDING
+  "Shadowing": SHADOWING
+  "KT Started": KT_STARTED
+  "Access Pending": ACCESS_PENDING
+  "On Track": ON_TRACK
+  "Blocked": BLOCKED
+  "Partially Ready": PARTIALLY_READY
+  "Ready with Support": READY_WITH_SUPPORT
+
+flag_severity:
+  BLOCKED: high
+  UNANSWERED: high
+  CONFLICT: medium
+  STALE: medium
+  MISSING: medium
+
+# Action chosen per flag; owner falls back to the PMO Coordinator when unknown.
+actions_by_flag:
+  BLOCKED: chase_blocker_owner
+  UNANSWERED: escalate_request
+  CONFLICT: align_with_authority
+  STALE: request_status_update
+  MISSING: request_missing_info
+fallback_owner_role: PMO Coordinator
+
+storage_rules:
+  store_credentials: false
+  copy_project_documents: false     # keep folder references only (Email 8)

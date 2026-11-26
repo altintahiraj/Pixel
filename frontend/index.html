@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pixel · Onboarding portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="js/api.js"></script>
+</head>
+<!-- STARTER PAGE: replace freely. Data shapes: see data/mock_api.json and the team doc. -->
+<body class="bg-slate-50 text-slate-900" x-data="portfolio()" x-init="load()">
+  <header class="bg-white border-b px-6 py-4 flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-semibold">Onboarding portfolio</h1>
+      <p class="text-sm text-slate-500">As of <span x-text="meta.reference_date"></span></p>
+    </div>
+    <span x-show="meta.mock_mode" class="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded">Demo mode: AI responses are cached</span>
+  </header>
+
+  <main class="p-6 max-w-6xl mx-auto">
+    <div class="flex gap-3 mb-4 flex-wrap">
+      <template x-for="(n, t) in meta.counters" :key="t">
+        <div class="bg-white border rounded px-3 py-2 text-sm"><span class="font-semibold" x-text="n"></span> <span x-text="t.toLowerCase()"></span></div>
+      </template>
+    </div>
+
+    <table class="w-full bg-white border rounded text-sm">
+      <thead class="bg-slate-100 text-left">
+        <tr><th class="p-3">Employee</th><th class="p-3">Project</th><th class="p-3">Tracker says</th><th class="p-3">Evidence says</th><th class="p-3">Flags</th><th class="p-3">Updated</th></tr>
+      </thead>
+      <tbody>
+        <template x-for="c in cases" :key="c.case_id">
+          <tr class="border-t hover:bg-slate-50 cursor-pointer" @click="location.href = 'case.html?id=' + c.case_id">
+            <td class="p-3"><div class="font-medium" x-text="c.employee"></div><div class="text-xs text-slate-500" x-text="c.case_id + ' · ' + c.movement"></div></td>
+            <td class="p-3" x-text="c.project || '—'"></td>
+            <td class="p-3 text-slate-500" x-text="c.tracker_status"></td>
+            <td class="p-3"><span class="px-2 py-1 rounded text-xs font-medium" :class="badge(c.evidence_status)" x-text="c.evidence_status"></span></td>
+            <td class="p-3"><template x-for="f in c.flags" :key="f.flag_id"><span class="inline-block mr-1 mb-1 px-1.5 py-0.5 rounded text-xs border" :title="f.reason" x-text="f.type"></span></template></td>
+            <td class="p-3 text-slate-500" x-text="c.days_since_update + 'd ago'"></td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+  </main>
+
+  <script>
+    function portfolio() {
+      return {
+        meta: {}, cases: [],
+        async load() { this.meta = await api.meta(); this.cases = await api.cases(); },
+        badge(s) {
+          return { "Blocked": "bg-red-100 text-red-800", "Can't judge yet": "bg-slate-200 text-slate-700",
+                   "Ready": "bg-green-100 text-green-800" }[s] || "bg-amber-100 text-amber-800";
+        },
+      };
+    }
+  </script>
+</body>
+</html>

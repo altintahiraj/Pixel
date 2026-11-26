@@ -1,0 +1,11 @@
+case_id,employee,start_date,movement,project,manager,tracker_status,last_update
+ONB-001,Mila Rowan,2026-10-05,New Hire,Aurora,Jon Vale,Shadowing,2026-10-13
+ONB-002,Leo Marin,2026-10-07,Reallocation,Nimbus,Sara Neri,Access Pending,2026-10-14
+ONB-003,Nora Venn,2026-09-28,New Hire,-,Tomas Reed,On Track,2026-09-30
+ONB-004,Aron Bell,2026-10-01,Reallocation,Helios,-,KT Started,2026-10-11
+ONB-005,Eva Stone,2026-09-21,New Hire,Orion,Luca Gray,Ready with Support,2026-10-13
+ONB-006,Noah Lane,2026-10-12,New Hire,Atlas,Maya Ford,Pre-Onboarding,2026-10-12
+ONB-007,Iris Moon,2026-09-15,Reallocation,Nova,Rita Cole,On Track,2026-09-20
+ONB-008,Theo Park,2026-10-03,New Hire,Pulse,Mark Hale,Blocked,2026-10-14
+ONB-009,Lina West,2026-10-06,Reallocation,-,Nina Cross,KT Started,2026-10-09
+ONB-010,Owen Hart,2026-09-29,New Hire,Vega,Alex North,Partially Ready,2026-10-14

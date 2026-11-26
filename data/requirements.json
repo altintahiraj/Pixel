@@ -1,0 +1,7 @@
+{
+  "_note": "Assumption: required systems per project. Only Nimbus is known from the evidence (Email 1). To confirm with the Business Owner.",
+  "Nimbus": {
+    "systems": ["Nova VPN", "Orion Portal", "Helix Service Desk"],
+    "source": "EV-001"
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "evidence_id": "EV-001",
+    "case_id": "ONB-002",
+    "type": "email",
+    "from_role": "Project Manager",
+    "to_role": "Access Support",
+    "date": "2026-10-07",
+    "subject": "Access request: Leo Marin",
+    "text": "Please create Leo's Nova VPN, Orion Portal and Helix Service Desk accounts before his project start. Project code: NIM-482."
+  },
+  {
+    "evidence_id": "EV-002",
+    "case_id": "ONB-002",
+    "type": "email",
+    "from_role": "Access Support",
+    "to_role": "Project Manager",
+    "date": "2026-10-14",
+    "subject": "Delayed account: Leo Marin",
+    "text": "Nova VPN is active. Orion Portal is still awaiting application-owner approval. Helix Service Desk has not yet been provisioned."
+  },
+  {
+    "evidence_id": "EV-003",
+    "case_id": "ONB-005",
+    "type": "email",
+    "from_role": "Technical Lead",
+    "to_role": null,
+    "date": "2026-10-13",
+    "subject": "Weekly KT update: Eva Stone",
+    "text": "Eva completed the first training topics and can handle standard requests with occasional support. Two complex scenarios still need to be covered. The Technical Lead classifies her as Ready with Support."
+  },
+  {
+    "evidence_id": "EV-004",
+    "case_id": "ONB-005",
+    "type": "email",
+    "from_role": "Line Manager",
+    "to_role": null,
+    "date": "2026-10-13",
+    "subject": "Conflicting progress update: Eva Stone",
+    "text": "From the local side everything looks complete and Eva is working independently. The Line Manager considers onboarding closed."
+  },
+  {
+    "evidence_id": "EV-005",
+    "case_id": "ONB-009",
+    "type": "email",
+    "from_role": "PMO Coordinator",
+    "to_role": "Technical Manager",
+    "date": "2026-10-08",
+    "subject": "Unanswered request: Lina West",
+    "text": "Request to confirm Lina's exact project role, assigned KT owner and expected readiness date. No response recorded as of 14 Oct 2026."
+  },
+  {
+    "evidence_id": "EV-006",
+    "case_id": "ONB-010",
+    "type": "check_in",
+    "from_role": "Employee",
+    "to_role": null,
+    "date": "2026-10-14",
+    "subject": "Employee check-in: Owen Hart",
+    "text": "I can complete the daily standard activities alone, but I still need help for exceptions and production changes. All tools are available. I have not yet received a date for the final readiness review."
+  },
+  {
+    "evidence_id": "EV-007",
+    "case_id": "ONB-007",
+    "type": "tracker_note",
+    "from_role": "PMO Coordinator",
+    "to_role": null,
+    "date": "2026-09-20",
+    "subject": "Stale tracker note: Iris Moon",
+    "text": "Shadowing started; access expected next week. No later tracker update exists."
+  },
+  {
+    "evidence_id": "EV-008",
+    "case_id": "ONB-006",
+    "type": "email",
+    "from_role": "KT Owner",
+    "to_role": null,
+    "date": "2026-10-11",
+    "subject": "Documentation location: Project Atlas",
+    "text": "Training guide and runbook are available in /Team/Operations/Onboarding. The documents are project-owned and should not be copied outside that location. Keep only the folder reference in a central onboarding index."
+  }
+]
