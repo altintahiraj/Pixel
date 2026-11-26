@@ -55,6 +55,9 @@ function employeeView() {
         .sort((a, b) => (a.owner_role === 'Employee' ? -1 : 0) - (b.owner_role === 'Employee' ? -1 : 0));
     },
 
+    stateLabel(s) { return { done: 'Done', now: 'In progress', blocked: 'Blocked', todo: 'Not started' }[s] || s; },
+    stateClass(s) { return { done: 'pace-good', now: 'badge-plain', blocked: 'pace-bad', todo: 'pace-none' }[s] || 'pace-none'; },
+
     async copyPath(path) {
       try { await navigator.clipboard.writeText(path); } catch (e) { /* clipboard blocked */ }
       this.copied = path;

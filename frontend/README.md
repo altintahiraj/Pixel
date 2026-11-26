@@ -1,16 +1,26 @@
 # Pixel frontend
 
-Plain HTML + Tailwind (CDN) + Alpine.js. No build step.
+Plain HTML + plain CSS (`css/app.css`) + Alpine.js (vendored: `js/vendor/alpine-3.14.1.min.js`). No build step, no CDN.
+Calm, light design: white background, dark grey text, one blue accent. Colour only for meaning, always with a word:
+green = ahead / on track, amber = slightly behind, red = clearly behind or blocked, grey = can't tell.
 
 | Screen | File | Logic |
 |---|---|---|
-| 1. Portfolio | `index.html` | `js/portfolio.js` |
-| 2. Case detail (receipts, status, access, checklist, actions) | `case.html` | `js/case.js` |
-| 3. Add evidence modal | inside `case.html` | `js/case.js` |
-| 4. Technical Lead review | inside `case.html` (only when `case.readiness` exists) | `js/case.js` |
-| 5. Employee view | `employee.html?id=ONB-002` | `js/employee.js` |
+| People (portfolio): pace summary, as-of date, search, filters, sortable table | `index.html` | `js/portfolio.js` |
+| Person: top line, target + adjust (with reason), why, milestones with receipts, tabs Evidence / Suggested follow-ups / History | `case.html?id=ONB-002` | `js/case.js` |
+| Onboarding overview (legacy employee view) | `employee.html?id=ONB-002` | `js/employee.js` |
 
-Shared: `js/common.js` (colours, flag styles, highlighting), `js/client.js` (all data access), `css/app.css`.
+Shared: `js/common.js` (the one date formatter "14 Oct 2026", working days, pace labels, quote highlighting) and
+`js/client.js` (all data access, backend shape translation, and the Progress Forecaster placeholder).
+Load order on every page: `common.js`, `client.js`, page script, Alpine.
+
+## Placeholders (until the backend ships them)
+- `client.js` `addForecast`: computes `pace, pace_severity, pace_days, progress, target_date, target_source,
+  projected_ready_date, milestones, why, suggested_adjustment` only when the API response lacks them, so real values win.
+  Default plan: start date + 40 working days. Rules are documented in the comment above `addForecast`.
+- `POST /api/cases/{id}/target` does not exist yet: on 404/405 the new target is kept in localStorage and labelled
+  "saved in this browser only (prototype)". Action decisions are also remembered there because the mock backend does not persist them.
+- `?as_of=YYYY-MM-DD` is sent to `/api/cases` and `/api/cases/{id}`; the backend may ignore it for now.
 
 ## Run without the backend
 The pages load `mock/mock_api.json` automatically when `/api/...` is not available.
@@ -22,14 +32,14 @@ python -m http.server 5500
 # open http://localhost:5500
 ```
 
-To reset the demo data (approvals, saved evidence), close the tab or run `PixelClient.resetMock()` in the browser console.
+To reset the demo data (approvals, target changes, saved evidence), run `PixelClient.resetMock()` in the browser console.
 
 ## Run with the backend
 `uvicorn app.main:app --reload` and open http://localhost:8000. `client.js` calls the real endpoints first and only
 falls back to the mock when an endpoint does not exist (404).
 
-When the backend team adds `js/api.js`, add `<script src="js/api.js"></script>` **before** `js/client.js` in the 3
-HTML files. `client.js` then delegates to `window.api.<function>` for: `getMeta, getCases, getCase, getAudit,
+When the backend team wants `js/api.js` used, expose it as `window.api` and add `<script src="js/api.js"></script>`
+**before** `js/client.js` in the 3 HTML files. `client.js` then delegates to `window.api.<function>` for: `getMeta, getCases, getCase, getAudit,
 previewEvidence, saveEvidence, decideAction, decideReadiness`. If their function names differ, only `client.js` changes.
 
 ## Data contract the screens expect (please confirm, backend team)

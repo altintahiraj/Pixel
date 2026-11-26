@@ -1,7 +1,14 @@
-/* case.js - Screens 2 (case detail), 3 (add evidence modal) and 4 (Technical Lead review). */
+/* case.js - Person page: pace against the target date, why, milestones with receipts,
+ * target adjustment (by the user, with a reason), evidence, suggested follow-ups and history. */
 const ROLES = ['Access Support', 'Technical Lead', 'Technical Manager', 'KT Owner', 'Line Manager',
   'Project Manager', 'PMO Coordinator', 'HR', 'Employee'];
 const DEMO_EMAIL = 'Orion Portal access approved. Leo logged in successfully today. Helix still pending, ticket HX-221.';
+const URGENT = ['BLOCKED', 'UNANSWERED'];
+const EVENT_LABEL = {
+  target_adjusted: 'Target date adjusted', action_approved: 'Follow-up approved', action_rejected: 'Follow-up rejected',
+  facts_extracted: 'Facts extracted', flags_raised: 'Flags raised', conflict_resolved: 'Conflict resolved',
+  evidence_added: 'Evidence added',
+};
 
 function caseView() {
   return {
@@ -9,180 +16,198 @@ function caseView() {
     meta: {},
     c: null,
     audit: [],
+    localHistory: [],
     error: '',
-    toast: '',
-    activeEv: null,
-    activeQuote: null,
-    roles: ROLES,
-    levels: Ui.LEVELS,
-    // action card UI state: { [action_id]: { mode: 'approve'|'edit', text } }
-    editing: {},
+    message: '',
+    asOf: '',
+    tab: 'evidence',
     busy: false,
-    // add evidence modal
-    modal: { open: false, step: 'input', text: '', from_role: 'Access Support', date: '', facts: [], keep: {}, rejected: [], error: '' },
-    // technical lead review
-    tl: { mode: null, level: '', reason: '', error: '' },
+    roles: ROLES,
+    // source dialog
+    src: { ev: null, quotes: [] },
+    // adjust target form
+    adj: { open: false, date: '', reason: '', error: '', fromSuggestion: false },
+    // follow-up drafts being edited: { [action_id]: text }
+    editing: {},
+    edited: {},
+    // add evidence form
+    add: { open: false, text: '', from_role: 'Access Support', date: '', facts: null, error: '' },
 
     async init() {
-      if (!this.id) { this.error = 'No case id in the address (case.html?id=ONB-002).'; return; }
+      if (!this.id) { this.error = 'No person selected. Open someone from the People list.'; return; }
       try {
         this.meta = await PixelClient.getMeta();
-        this.c = await PixelClient.getCase(this.id);
-        this.modal.date = this.meta.reference_date || '';
-        this.loadAudit();
-        const src = Ui.param('src');
-        if (src) this.$nextTick(() => this.focus(src, null));
+        this.asOf = Ui.param('as_of') || this.meta.reference_date || Ui.todayIso();
+        this.add.date = this.meta.reference_date || '';
+        await this.load();
       } catch (e) {
-        this.error = 'Could not load case: ' + e.message;
+        this.error = 'Could not load this person: ' + e.message;
       }
     },
-    async loadAudit() { try { this.audit = await PixelClient.getAudit(this.id); } catch (e) { this.audit = []; } },
+    async load() {
+      this.c = await PixelClient.getCase(this.id, this.asOf);
+      document.title = `Pixel - ${this.c.record.employee}`;
+      this.loadHistory();
+    },
+    async changeAsOf() {
+      if (!this.asOf) return;
+      const url = new URL(location.href);
+      if (this.asOf === this.meta.reference_date) url.searchParams.delete('as_of'); else url.searchParams.set('as_of', this.asOf);
+      history.replaceState(null, '', url);
+      try { await this.load(); } catch (e) { this.error = e.message; }
+    },
+    async loadHistory() {
+      try { this.audit = await PixelClient.getAudit(this.id); } catch (e) { this.audit = []; }
+      this.localHistory = PixelClient.getLocalHistory(this.id);
+    },
+    get backLink() { return this.asOf && this.asOf !== this.meta.reference_date ? `index.html?as_of=${this.asOf}` : 'index.html'; },
 
-    // ---------- derived ----------
-    get timeline() { return [...this.c.evidence].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); },
-    factsFor(evId) { return this.c.facts.filter((f) => f.source_id === evId); },
+    // ---------- top line ----------
+    get paceKey() { return Ui.paceKey(this.c); },
+    get topLine() {
+      const c = this.c;
+      const proj = Ui.fmtDate(c.projected_ready_date);
+      const target = Ui.fmtDate(c.target_date);
+      const tail = proj ? ` Projected ready ${proj}, target ${target}.` : (target ? ` Target ${target}.` : '');
+      const days = c.pace_days ? Ui.plural(c.pace_days, 'working day') : '';
+      switch (this.paceKey) {
+        case 'clearly':
+        case 'slightly': return (days ? `Behind by ${days}.` : 'Behind.') + tail;
+        case 'ahead': return (days ? `Ahead by ${days}.` : 'Ahead.') + tail;
+        case 'on_track': return 'On track.' + tail;
+        default: {
+          const first = (c.why || [])[0];
+          const reason = first ? this.whyText(first).replace(/\.$/, '') : 'there is not enough evidence';
+          return `Can't tell yet: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}.${target ? ` Target ${target}.` : ''}`;
+        }
+      }
+    },
+    get pct() { const p = this.c.progress; return p && p.total ? Math.round((100 * p.reached) / p.total) : 0; },
+    get targetSourceText() {
+      return {
+        default: `default plan (start date + 40 working days); no expected readiness date is recorded`,
+        evidence: 'recorded in the evidence', adjusted: 'adjusted by you',
+      }[this.c.target_source] || (this.c.target_source || '');
+    },
+    get usesPlaceholder() { return (this.c.placeholder_fields || []).length > 0; },
+
+    // ---------- why ----------
+    whyText(w) { return typeof w === 'string' ? w : (w.text || w.reason || ''); },
+    whyIds(w) { return this.uniqIds(w && w.source_ids); },
+    uniqIds(ids) { return [...new Set((ids || []).filter(Boolean))]; },
+    whyFlag(w) { return w && (w.flag_type || w.type); },
+    isUrgent(t) { return URGENT.includes(t); },
+
+    // ---------- sources (receipts) ----------
+    ev(id) { return (this.c.evidence || []).find((e) => e.evidence_id === id); },
+    evLabel(id) {
+      const e = this.ev(id);
+      return e ? `${this.typeLabel(e.type)} from ${e.from_role}, ${Ui.fmtDate(e.date)}` : id;
+    },
+    typeLabel(t) { return ({ email: 'Email', tracker: 'Tracker row', tracker_note: 'Tracker note', 'tracker-note': 'Tracker note', check_in: 'Check-in', 'check-in': 'Check-in', note: 'Note', decision: 'Decision' }[t] || t || 'Source'); },
     quotesFor(evId) {
-      const q = this.factsFor(evId).map((f) => f.quote);
-      this.c.flags.forEach((f) => { if (f.quote && (f.source_ids || []).includes(evId)) q.push(f.quote); });
+      const q = (this.c.facts || []).filter((f) => f.source_id === evId).map((f) => f.quote);
+      (this.c.flags || []).forEach((f) => { if (f.quote && (f.source_ids || []).includes(evId)) q.push(f.quote); });
       return q;
     },
-    evHtml(ev) { return Ui.highlight(ev.text, this.quotesFor(ev.evidence_id), this.activeEv === ev.evidence_id ? this.activeQuote : null); },
-    fact(id) { return this.c.facts.find((f) => f.fact_id === id); },
-    get openActions() { return this.c.actions.filter((a) => a.state === 'proposed').length; },
-    get statusSources() {
-      if (this.c.readiness) return this.c.readiness.source_ids || [];
-      const ids = [];
-      this.c.flags.forEach((f) => ids.push(...(f.source_ids || [])));
-      return [...new Set(ids)];
+    // Open a source in the dialog. `quotes` = the exact quotes to highlight; default: every fact quoted from it.
+    openSource(id, quotes) {
+      const e = this.ev(id);
+      if (!e) { this.message = `Source ${id} is not in this case.`; return; }
+      const own = (quotes || []).filter((q) => q && e.text && e.text.includes(q));
+      this.src = { ev: e, quotes: own.length ? own : this.quotesFor(id) };
+      this.$refs.srcDialog.showModal();
     },
-    checklistCount(state) { return this.c.checklist.filter((i) => i.state === state).length; },
-    get evIdx() { return Ui.levelIndex(this.c.evidence_status); },
-    get trIdx() { return Ui.levelIndex(Ui.TRACKER_LEVEL[this.c.record.tracker_status]); },
-    get ladderNote() {
-      if (this.evIdx >= 0) return this.trIdx >= 0 && this.trIdx !== this.evIdx ? 'Tracker and evidence disagree' : '';
-      return this.c.evidence_status === 'Blocked' ? 'Blocked: cannot progress until the blocker is removed' : 'Not enough evidence to place on the ladder';
-    },
-    ladderFill(i) {
-      if (this.evIdx < 0) return this.c.evidence_status === 'Blocked' ? 'bg-red-200' : 'bg-slate-200';
-      if (i > this.evIdx) return 'bg-slate-200';
-      return this.c.evidence_status === 'Ready' ? 'bg-emerald-500' : 'bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_0_12px_rgba(245,158,11,.6)]';
-    },
-    accessStep(a) { return a.usable ? 3 : a.approved ? 2 : a.requested ? 1 : 0; },
+    srcHtml() { return this.src.ev ? Ui.highlight(this.src.ev.text, this.src.quotes) : ''; },
+    evHtml(e) { return Ui.highlight(e.text, this.quotesFor(e.evidence_id)); },
+    get timeline() { return [...(this.c.evidence || [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)); },
 
-    // ---------- receipts ----------
-    focus(evId, quote) {
-      if (!evId) return;
-      this.activeEv = evId;
-      this.activeQuote = quote || (this.quotesFor(evId)[0] || null);
-      this.$nextTick(() => {
-        const el = document.getElementById('ev-' + evId);
-        if (!el) return;
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.remove('evidence-focus'); void el.offsetWidth; el.classList.add('evidence-focus');
-        setTimeout(() => el.classList.remove('evidence-focus'), 2500);
-        setTimeout(() => window.fxBeam && fxBeam(el.querySelector('mark.receipt-active') || el), 520);
-      });
-    },
-    // Receipt for a flag/check/action: first source, quote of the flag or of a fact from that source.
-    focusSources(ids, quote) { if (ids && ids.length) this.focus(ids[ids.length - 1], quote); },
-    focusFact(factId) { const f = this.fact(factId); if (f) this.focus(f.source_id, f.quote); },
+    // ---------- milestones ----------
+    milestoneQuotes(m) { return (m.quotes && m.quotes.length) ? m.quotes : [m.quote]; },
 
-    // ---------- actions ----------
-    startApprove(a) { this.editing[a.action_id] = { mode: 'approve', text: a.draft_text || '' }; },
-    startEdit(a) { this.editing[a.action_id] = { mode: 'edit', text: a.draft_text || '' }; },
+    // ---------- adjust target ----------
+    openAdjust(suggestion) {
+      this.adj = { open: true, date: suggestion ? suggestion.date : (this.c.target_date || ''), reason: '', error: '', fromSuggestion: !!suggestion };
+      this.$nextTick(() => { const el = document.getElementById('adj-date'); if (el) el.focus(); });
+    },
+    get adjReady() { return !!(this.adj.date && this.adj.reason.trim()); },
+    async submitAdjust() {
+      if (!this.adjReady) { this.adj.error = 'Enter both a new date and a reason.'; return; }
+      this.busy = true;
+      try {
+        const res = await PixelClient.setTarget(this.id, { date: this.adj.date, reason: this.adj.reason.trim() });
+        if (res.local) {
+          // PLACEHOLDER: the backend has no target endpoint yet; recompute the forecast with the change kept in this browser.
+          this.c = PixelClient.recompute(this.c, this.asOf);
+          this.message = `Target set to ${Ui.fmtDate(this.adj.date)}. Saved in this browser only (prototype).`;
+        } else {
+          await this.load();
+          this.message = `Target set to ${Ui.fmtDate(this.adj.date)}.`;
+        }
+        this.adj.open = false;
+        this.localHistory = PixelClient.getLocalHistory(this.id);
+      } catch (e) { this.adj.error = e.message; }
+      finally { this.busy = false; }
+    },
+
+    // ---------- follow-ups ----------
+    get openCount() { return (this.c.actions || []).filter((a) => a.state === 'proposed').length; },
+    ownerText(a) { return a.owner_name ? `${a.owner_name} (${a.owner_role})` : a.owner_role; },
+    startEdit(a) { this.editing[a.action_id] = this.edited[a.action_id] ?? a.draft_text ?? ''; },
     cancelEdit(a) { delete this.editing[a.action_id]; },
+    saveEdit(a) { this.edited[a.action_id] = this.editing[a.action_id]; delete this.editing[a.action_id]; },
+    draftOf(a) { return this.edited[a.action_id] ?? a.draft_text; },
     async decide(a, decision) {
       this.busy = true;
       try {
-        const ed = this.editing[a.action_id];
         const body = { decision };
-        if (ed && ed.text !== a.draft_text) body.edited_text = ed.text;
-        const res = await PixelClient.decideAction(a.action_id, body);
-        if (res && res.record) this.c = res; else this.c = await PixelClient.getCase(this.id);
-        delete this.editing[a.action_id];
-        this.say(decision === 'approve' ? 'Action approved. Message is ready to send (not sent automatically).' : 'Action rejected.');
-        this.loadAudit();
-      } catch (e) { this.say('Error: ' + e.message); }
+        const text = this.edited[a.action_id];
+        if (text !== undefined && text !== a.draft_text) body.edited_text = text;
+        await PixelClient.decideAction(a.action_id, body, this.id);
+        a.state = decision === 'approve' ? 'approved' : 'rejected';
+        if (body.edited_text) a.draft_text = body.edited_text;
+        a.decided_locally = true;
+        delete this.edited[a.action_id];
+        this.message = decision === 'approve'
+          ? `Follow-up approved: "${a.action}". It is ready for you to send; nothing is sent automatically.`
+          : `Follow-up rejected: "${a.action}".`;
+        this.loadHistory();
+      } catch (e) { this.message = 'Could not save the decision: ' + e.message; }
       finally { this.busy = false; }
     },
-    saveEdit(a) {
-      a.draft_text = this.editing[a.action_id].text;
-      this.editing[a.action_id].mode = 'approve';
-    },
 
-    // ---------- add evidence (screen 3) ----------
-    openModal() {
-      Object.assign(this.modal, { open: true, step: 'input', text: '', facts: [], keep: {}, rejected: [], error: '' });
+    // ---------- history ----------
+    get history() {
+      const rows = [...this.localHistory, ...(this.audit || [])];
+      return rows.sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
     },
-    fillDemo() { this.modal.text = DEMO_EMAIL; this.modal.from_role = 'Access Support'; this.modal.date = '2026-10-15'; },
-    async analyse() {
-      const m = this.modal;
-      m.error = '';
-      if (m.text.trim().length < 10) { m.error = 'Paste the email or note first.'; return; }
-      if (/password|passwd|token:/i.test(m.text)) { m.error = 'This looks like it contains credentials. Remove them before saving.'; return; }
+    eventLabel(e) { return EVENT_LABEL[e] || String(e || '').replace(/_/g, ' '); },
+
+    // ---------- add evidence ----------
+    fillDemo() { Object.assign(this.add, { text: DEMO_EMAIL, from_role: 'Access Support', date: '2026-10-15', facts: null, error: '' }); },
+    async preview() {
+      const a = this.add;
+      a.error = '';
+      if (a.text.trim().length < 10) { a.error = 'Paste the email or note first.'; return; }
+      if (/password|passwd|token:/i.test(a.text)) { a.error = 'This looks like it contains credentials. Remove them before saving.'; return; }
       this.busy = true;
       try {
-        // Keep the scan visible for at least a moment so people can see the AI reading the text.
-        const [res] = await Promise.all([
-          PixelClient.previewEvidence(this.id, { text: m.text, from_role: m.from_role, date: m.date }),
-          new Promise((r) => setTimeout(r, 1300)),
-        ]);
-        m.facts = res.facts || [];
-        m.rejected = res.rejected || [];
-        m.keep = {};
-        m.facts.forEach((f) => { m.keep[f.fact_id] = true; });
-        m.step = 'review';
-      } catch (e) { m.error = e.message; }
+        const res = await PixelClient.previewEvidence(this.id, { text: a.text, from_role: a.from_role, date: a.date });
+        a.facts = res.facts || [];
+      } catch (e) { a.error = e.message; }
       finally { this.busy = false; }
     },
     async saveEvidence() {
-      const m = this.modal;
+      const a = this.add;
       this.busy = true;
       try {
-        const facts = m.facts.filter((f) => m.keep[f.fact_id]);
-        const res = await PixelClient.saveEvidence(this.id, { text: m.text, from_role: m.from_role, date: m.date, facts });
-        this.c = res.case || res;
-        m.open = false;
-        this.say('Evidence saved. Status, flags and actions were recalculated.');
-        this.flashChanged([...(res.changed || []), 'status']);
-        this.loadAudit();
-      } catch (e) { m.error = e.message; }
+        const res = await PixelClient.saveEvidence(this.id, { text: a.text, from_role: a.from_role, date: a.date, facts: a.facts || undefined });
+        this.c = PixelClient.recompute(res.case || res, this.asOf);
+        Object.assign(this.add, { open: false, text: '', facts: null, error: '' });
+        this.message = 'Evidence saved. Pace, milestones and follow-ups were recalculated.';
+        this.loadHistory();
+      } catch (e) { a.error = e.message; }
       finally { this.busy = false; }
     },
-    flashChanged(changed) {
-      this.$nextTick(() => {
-        changed.forEach((key) => {
-          document.querySelectorAll(`[data-key="${CSS.escape(key)}"]`).forEach((el) => {
-            el.classList.remove('changed-flash'); void el.offsetWidth; el.classList.add('changed-flash');
-          });
-          if (key === 'status') {
-            const b = document.getElementById('status-badge');
-            if (b) { b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); }
-          }
-          if (key.startsWith('evidence:')) this.focus(key.slice(9), null);
-        });
-      });
-    },
-
-    // ---------- technical lead review (screen 4) ----------
-    async decideReadiness(decision) {
-      const t = this.tl;
-      t.error = '';
-      if (decision === 'override' && !t.level) { t.error = 'Choose the level you observed.'; return; }
-      if (decision === 'override' && t.reason.trim().length < 5) { t.error = 'A reason is required for an override.'; return; }
-      this.busy = true;
-      try {
-        const body = decision === 'confirm' ? { decision } : { decision, level: t.level, reason: t.reason.trim() };
-        const res = await PixelClient.decideReadiness(this.id, body);
-        this.c = res && res.record ? res : (res.case || await PixelClient.getCase(this.id));
-        t.mode = null;
-        this.say(decision === 'confirm' ? 'Readiness confirmed by the Technical Lead.' : 'Readiness overridden by the Technical Lead.');
-        this.flashChanged(['status', 'readiness', 'checklist:9']);
-        this.loadAudit();
-      } catch (e) { t.error = e.message; }
-      finally { this.busy = false; }
-    },
-
-    say(msg) { this.toast = msg; clearTimeout(this._t); this._t = setTimeout(() => { this.toast = ''; }, 3500); },
   };
 }

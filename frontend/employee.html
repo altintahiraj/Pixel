@@ -3,174 +3,112 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pixel · My onboarding</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Pixel - Onboarding overview</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/app.css">
+  <script src="js/common.js"></script>
   <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
   <script src="js/client.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/fx.js"></script>
   <script src="js/employee.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <script defer src="js/vendor/alpine-3.14.1.min.js"></script>
 </head>
-<body class="text-slate-900" x-data="employeeView()" x-init="init()">
+<body x-data="employeeView()" x-init="init()">
 
-
-  <header class="glass-dark sticky top-0 z-40">
-    <div class="max-w-5xl mx-auto px-6 py-3 flex items-center gap-6 text-white">
-      <a href="index.html" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 grid place-items-center font-extrabold">P</div>
-        <div class="font-semibold">Pixel</div>
-      </a>
-      <span class="text-sm px-3 py-1.5 rounded-lg bg-white/10">Employee view</span>
-      <a x-show="id" :href="`case.html?id=${id}`" class="ml-auto text-sm text-indigo-100 hover:text-white">Back to coordinator view</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">Pixel<span>Onboarding progress</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">People</a>
+        <a x-show="id" :href="`case.html?id=${id}`">Person page</a>
+      </nav>
+      <div class="header-note">
+        <span x-show="meta.mock_mode" x-cloak class="demo-note">Demo mode: AI responses are cached</span>
+      </div>
     </div>
   </header>
 
-  <div x-show="error" x-cloak class="max-w-3xl mx-auto mt-8 p-4 rounded-md bg-red-50 text-red-700" x-text="error"></div>
+  <main class="wrap page">
+    <div class="error" role="alert" x-show="error" x-cloak x-text="error"></div>
 
-  <template x-if="c">
-  <main class="max-w-5xl mx-auto px-6 py-8 space-y-5 stage">
-
-    <section class="text-white flex flex-wrap items-center gap-8">
-      <div class="flex-1 min-w-[280px]">
-        <div class="text-xs uppercase tracking-[.25em] text-indigo-300/80 title-in">My onboarding</div>
-        <h1 class="mt-2 text-4xl font-extrabold title-in" style="animation-delay:.1s">Welcome, <span class="neon-text" x-text="firstName"></span></h1>
-        <p class="text-indigo-100/75 mt-2 title-in" style="animation-delay:.2s">
+    <template x-if="c">
+      <div>
+        <h1 x-text="c.record.employee"></h1>
+        <p class="muted">
           <span x-text="c.record.movement === 'Reallocation' ? 'Moving to' : 'Joining'"></span>
-          <b class="text-white" x-text="c.record.project || 'a project still to be confirmed'"></b>
+          <b x-text="c.record.project || 'a project still to be confirmed'"></b>
           from <span x-text="Ui.fmtDate(c.record.start_date)"></span>.
+          <span x-text="`${doneCount} of ${c.checklist.length} onboarding steps done.`"></span>
         </p>
-      </div>
-      <div class="panel-dark p-4 flex items-center gap-4 enter3d" style="--i:1">
-        <svg width="96" height="96" viewBox="0 0 64 64" class="-rotate-90">
-          <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/>
-          <circle cx="32" cy="32" r="26" fill="none" stroke="url(#eg)" stroke-width="7" stroke-linecap="round"
-            :stroke-dasharray="Ui.ring(doneCount, c.checklist.length)" style="transition: stroke-dasharray 1.2s ease"/>
-          <defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a5b4fc"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
-        </svg>
-        <div>
-          <div class="text-3xl font-extrabold"><span x-text="doneCount"></span><span class="text-indigo-200/70 text-lg">/<span x-text="c.checklist.length"></span></span></div>
-          <div class="text-xs text-indigo-100/70">onboarding steps done</div>
+
+        <h2>Journey</h2>
+        <table>
+          <thead><tr><th scope="col" class="num">Step</th><th scope="col">What</th><th scope="col">State</th></tr></thead>
+          <tbody>
+            <template x-for="(st, i) in journey" :key="st.label">
+              <tr>
+                <td class="num" x-text="i + 1"></td>
+                <td><span x-text="st.label"></span> <span class="row-sub" x-text="'(' + st.hint + ')'"></span></td>
+                <td><span class="badge" :class="stateClass(st.state)" x-text="stateLabel(st.state)"></span></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+
+        <div class="grid-2" style="margin-top:24px">
+          <section class="box">
+            <h2 style="margin-top:0">Role and contacts</h2>
+            <dl class="pairs">
+              <template x-for="row in contactRows" :key="row.label">
+                <div style="display:contents">
+                  <dt x-text="row.label"></dt>
+                  <dd :class="row.value ? '' : 'faint'" x-text="row.value || 'not confirmed yet'"></dd>
+                </div>
+              </template>
+            </dl>
+          </section>
+
+          <section class="box">
+            <h2 style="margin-top:0">Access</h2>
+            <p class="muted" x-show="!c.access.length">No systems recorded yet.</p>
+            <table x-show="c.access.length">
+              <tbody>
+                <template x-for="a in c.access" :key="a.system">
+                  <tr>
+                    <td x-text="a.system"></td>
+                    <td><span class="badge" :class="a.usable ? 'pace-good' : 'pace-warn'" x-text="a.usable ? 'Usable' : 'Pending'"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <p class="small muted" style="margin-top:8px">Access counts only when the person can log in.</p>
+          </section>
         </div>
-      </div>
-    </section>
 
-    <!-- Journey -->
-    <section class="panel p-4 enter3d" style="--i:2">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">My journey</h2>
-      <div class="flex items-start overflow-x-auto pb-1">
-        <template x-for="(st, i) in journey" :key="st.label">
-          <div class="flex items-start flex-1 min-w-[110px]">
-            <div class="flex flex-col items-center text-center w-full">
-              <div class="w-9 h-9 rounded-full grid place-items-center text-xs font-bold ring-4"
-                :class="st.state === 'done' ? 'bg-emerald-500 text-white ring-emerald-100' : st.state === 'now' ? 'bg-indigo-600 text-white ring-indigo-100 animate-pulse' : st.state === 'blocked' ? 'bg-red-500 text-white ring-red-100' : 'bg-slate-100 text-slate-400 ring-slate-50'"
-                x-text="i + 1"></div>
-              <div class="mt-2 text-xs font-medium leading-tight" x-text="st.label"></div>
-              <div class="text-[10px] text-slate-400" x-text="st.hint"></div>
-            </div>
-            <div x-show="i < journey.length - 1" class="h-1 flex-1 mt-4 -mx-6 rounded-full" :class="st.state === 'done' ? 'bg-emerald-300' : 'bg-slate-200'"></div>
-          </div>
-        </template>
-      </div>
-    </section>
-
-    <div class="grid md:grid-cols-2 gap-5">
-      <!-- Role & contacts -->
-      <section class="panel tilt enter3d p-4" data-tilt="3">
-        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Role and contacts</h2>
-        <dl class="text-sm space-y-2">
-          <template x-for="row in contactRows" :key="row.label">
-            <div class="flex">
-              <dt class="w-36 text-slate-500" x-text="row.label"></dt>
-              <dd class="flex-1" :class="row.value ? 'text-slate-900' : 'text-slate-400 italic'" x-text="row.value || 'not confirmed yet'"></dd>
-            </div>
-          </template>
-        </dl>
-        <p class="text-xs text-slate-400 mt-3" x-show="contactRows.some(r => !r.value)">
-          Missing contacts have been flagged to your PMO Coordinator.
-        </p>
-      </section>
-
-      <!-- Access -->
-      <section class="panel tilt enter3d p-4" data-tilt="3">
-        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">My access</h2>
-        <div x-show="!c.access.length" class="text-sm text-slate-400">No systems recorded yet. Ask your Line Manager which accounts you need.</div>
-        <template x-for="a in c.access" :key="a.system">
-          <div class="flex items-center py-2 border-t first:border-t-0 border-slate-100 text-sm">
-            <span class="flex-1" x-text="a.system"></span>
-            <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
-              :class="a.usable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
-              x-text="a.usable ? 'Usable' : 'Pending'"></span>
-          </div>
-        </template>
-        <p class="text-xs text-slate-400 mt-3">Access counts as ready only when you can log in. If a system marked usable does not work for you, tell your coordinator.</p>
-      </section>
-    </div>
-
-    <!-- Pending actions -->
-    <section class="panel tilt enter3d p-4" data-tilt="3">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">What is pending</h2>
-      <div x-show="!pending.length" class="text-sm text-slate-400">Nothing pending right now.</div>
-      <template x-for="a in pending" :key="a.action_id">
-        <div class="flex items-start gap-3 py-2 border-t first:border-t-0 border-slate-100">
-          <span class="mt-1 w-2 h-2 rounded-full shrink-0" :class="a.owner_role === 'Employee' ? 'bg-indigo-600' : 'bg-slate-300'"></span>
-          <div class="flex-1 text-sm">
-            <div x-text="a.action"></div>
-            <div class="text-xs text-slate-500">
-              <span x-text="a.owner_role === 'Employee' ? 'Your action' : 'Waiting on ' + (a.owner_name || a.owner_role)"></span>
-              · by <span x-text="Ui.fmtDate(a.due_date)"></span>
-            </div>
-          </div>
-        </div>
-      </template>
-    </section>
-
-    <!-- Documentation -->
-    <section class="panel tilt enter3d p-4" data-tilt="3">
-      <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Project documentation</h2>
-      <p class="text-xs text-slate-500 mb-3">Documents stay in their project folder. Pixel only stores where to find them, never copies.</p>
-      <div x-show="!c.doc_links.length" class="text-sm text-slate-400">No documentation location recorded yet.</div>
-      <template x-for="d in c.doc_links" :key="d.path">
-        <div class="flex items-center gap-3 py-2 border-t first:border-t-0 border-slate-100">
-          <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M2 5a2 2 0 012-2h4l2 2h6a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V5z"/></svg>
-          <div class="flex-1">
-            <div class="text-sm" x-text="d.label"></div>
-            <code class="text-xs text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded" x-text="d.path"></code>
-          </div>
-          <button @click="copyPath(d.path)" class="text-xs px-2 py-1 rounded border border-slate-300 hover:bg-slate-50" x-text="copied === d.path ? 'Path copied' : 'Copy path'"></button>
-        </div>
-      </template>
-    </section>
-  </main>
-  </template>
-  <!-- Command palette: Ctrl+K -->
-  <div x-data="palette()" @keydown.window="key($event)" @open-palette.window="toggle()">
-    <div x-show="open" x-cloak x-transition.opacity class="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-sm flex items-start justify-center pt-[12vh]" @click.self="open = false">
-      <div class="w-full max-w-xl bg-white rounded-xl shadow-2xl ring-1 ring-slate-200 overflow-hidden" x-transition>
-        <div class="flex items-center gap-3 px-4 border-b border-slate-100">
-          <svg class="w-5 h-5 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 104.38 8.83l3.4 3.4a.75.75 0 101.06-1.06l-3.4-3.4A5.5 5.5 0 009 3.5zM5 9a4 4 0 118 0 4 4 0 01-8 0z" clip-rule="evenodd"/></svg>
-          <input x-ref="pin" x-model="q" @input="idx = 0" @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go(results[idx])"
-            class="flex-1 py-4 outline-none text-base" placeholder="Jump to a person, case, project or flag…">
-          <kbd class="text-[10px] text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">ESC</kbd>
-        </div>
-        <ul class="max-h-80 overflow-y-auto py-2">
-          <template x-for="(c, i) in results" :key="c.case_id">
-            <li @click="go(c)" @mouseenter="idx = i" class="px-4 py-2.5 flex items-center gap-3 cursor-pointer" :class="i === idx ? 'bg-indigo-50' : ''">
-              <span class="w-8 h-8 rounded-full grid place-items-center text-xs font-bold ring-2" :class="Ui.avatarClass(c.evidence_status)" x-text="Ui.initials(c.employee)"></span>
-              <div class="flex-1">
-                <div class="text-sm font-medium" x-text="c.employee"></div>
-                <div class="text-xs text-slate-500"><span x-text="c.case_id"></span> · <span x-text="c.project || 'no project'"></span></div>
-              </div>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
+        <h2>What is pending</h2>
+        <p class="empty" x-show="!pending.length">Nothing pending right now.</p>
+        <ul x-show="pending.length">
+          <template x-for="a in pending" :key="a.action_id">
+            <li>
+              <span x-text="a.action"></span>
+              <span class="muted small" x-text="`- ${a.owner_name || a.owner_role}, by ${Ui.fmtDate(a.due_date)}`"></span>
             </li>
           </template>
-          <li x-show="!results.length" class="px-4 py-6 text-center text-sm text-slate-400">No match</li>
         </ul>
+
+        <h2>Project documentation</h2>
+        <p class="small muted">Documents stay in their project folder. Pixel only stores where to find them, never copies.</p>
+        <p class="empty" x-show="!c.doc_links.length">No documentation location recorded yet.</p>
+        <template x-for="d in c.doc_links" :key="d.path">
+          <div class="btn-row" style="margin-bottom:8px">
+            <span x-text="d.label"></span>
+            <code x-text="d.path"></code>
+            <button type="button" class="btn" @click="copyPath(d.path)" x-text="copied === d.path ? 'Path copied' : 'Copy path'"></button>
+          </div>
+        </template>
       </div>
-    </div>
-  </div>
+    </template>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">Prototype: fictional data; integrations simulated.</div></footer>
 </body>
 </html>

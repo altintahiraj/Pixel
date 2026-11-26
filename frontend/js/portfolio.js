@@ -1,77 +1,127 @@
-/* portfolio.js - Screen 1: all cases, tracker vs evidence. */
+/* portfolio.js - People list: progress against the expected readiness date. */
+
+// Default order, most in need of attention first:
+//   1. clearly behind (most working days behind first)  - the person will miss the target unless someone acts
+//   2. slightly behind (most days first)                 - may still recover, worth a look
+//   3. can't tell                                        - the risk is unknown; the evidence must be completed
+//   4. on track
+//   5. ahead (least ahead first)
+// Ties are broken by name.
+const PACE_RANK = { clearly: 0, slightly: 1, cant_tell: 2, on_track: 3, ahead: 4 };
+function defaultOrder(a, b) {
+  const ka = Ui.paceKey(a); const kb = Ui.paceKey(b);
+  if (PACE_RANK[ka] !== PACE_RANK[kb]) return PACE_RANK[ka] - PACE_RANK[kb];
+  const da = a.pace_days || 0; const db = b.pace_days || 0;
+  if (da !== db) return ka === 'ahead' ? da - db : db - da;
+  return String(a.employee).localeCompare(String(b.employee));
+}
+
+const NONE = '__none__';
+
 function portfolio() {
   return {
     meta: {},
     cases: [],
     loading: true,
     error: '',
-    offline: false,
-    filter: null,          // flag type
-    statusFilter: null,    // evidence status (from the distribution bar)
+    asOf: '',
     q: '',
-    view: 'cards',
-    animate: false,
-    sortKey: 'severity',
+    project: '',
+    manager: '',
+    pace: '',
+    sortKey: 'pace',
     sortDir: 1,
-    flagTypes: ['BLOCKED', 'UNANSWERED', 'CONFLICT', 'STALE', 'MISSING'],
+    columns: [
+      { key: 'employee', label: 'Name' },
+      { key: 'project', label: 'Project' },
+      { key: 'progress', label: 'Progress' },
+      { key: 'pace', label: 'Pace' },
+      { key: 'target_date', label: 'Target', num: true },
+      { key: 'projected_ready_date', label: 'Projected', num: true },
+    ],
 
     async init() {
-      try { const v = localStorage.getItem('pixel-view'); if (v) this.view = v; } catch (e) { /* ignore */ }
-      this.$watch('view', (v) => { try { localStorage.setItem('pixel-view', v); } catch (e) { /* ignore */ } });
       try {
         this.meta = await PixelClient.getMeta();
-        this.cases = await PixelClient.getCases();
-        this.offline = PixelClient.isMock();
+        this.asOf = Ui.param('as_of') || this.meta.reference_date || Ui.todayIso();
+        await this.load();
       } catch (e) {
-        this.error = 'Could not load cases: ' + e.message;
-      } finally {
+        this.error = 'Could not load people: ' + e.message;
         this.loading = false;
-        setTimeout(() => { this.animate = true; }, 250);
-        this.$nextTick(() => this.mountGalaxy());
       }
     },
 
-    mountGalaxy() {
-      if (!this.cases.length || !window.Galaxy || !this.$refs.galaxy) return;
-      const g = Galaxy.mount(this.$refs.galaxy, this.$refs.gtip, this.cases, (c) => this.open(c.case_id));
-      const sync = () => {
-        const shown = new Set(this.visible.map((c) => c.case_id));
-        g.setDim((c) => !shown.has(c.case_id));
-      };
-      this.$watch('filter', sync); this.$watch('statusFilter', sync); this.$watch('q', sync);
+    async load() {
+      this.loading = true;
+      this.error = '';
+      try {
+        this.cases = await PixelClient.getCases(this.asOf);
+      } catch (e) {
+        this.error = 'Could not load people: ' + e.message;
+      } finally {
+        this.loading = false;
+      }
     },
 
-    count(type) { return this.cases.filter((c) => (c.flags || []).some((f) => f.type === type)).length; },
-    get needAttention() { return this.cases.filter((c) => Ui.severity(c) <= 4).length; },
-    get trackerOk() { return this.cases.filter((c) => Ui.TRACKER_POSITIVE.includes(c.tracker_status)); },
-    get confirmed() { return this.trackerOk.filter((c) => !['Blocked', "Can't judge yet"].includes(c.evidence_status)); },
-    get distribution() {
-      const order = ['Blocked', "Can't judge yet", 'Shadowing', 'Supported', 'Partially Ready', 'Ready with Support', 'Ready'];
-      const m = {};
-      this.cases.forEach((c) => { m[c.evidence_status] = (m[c.evidence_status] || 0) + 1; });
-      return Object.keys(m).sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((s) => ({ status: s, count: m[s] }));
+    // As-of date changed: keep it in the address (so links and reloads keep it) and recompute.
+    async reload() {
+      if (!this.asOf) return;
+      const url = new URL(location.href);
+      if (this.asOf === this.meta.reference_date) url.searchParams.delete('as_of'); else url.searchParams.set('as_of', this.asOf);
+      history.replaceState(null, '', url);
+      await this.load();
     },
-    glow(s) { return s === 'Blocked' ? 'glow-red' : (s === 'Ready' ? 'glow-green' : (s === "Can't judge yet" ? '' : 'glow-amber')); },
 
-    sortBy(key) {
-      if (this.sortKey === key) this.sortDir *= -1; else { this.sortKey = key; this.sortDir = key === 'days_since_update' ? -1 : 1; }
+    get summary() {
+      const order = ['ahead', 'on_track', 'slightly', 'clearly', 'cant_tell'];
+      return order.map((k) => ({ key: k, label: Ui.PACE[k].label, count: this.cases.filter((c) => Ui.paceKey(c) === k).length }));
     },
+    get usesPlaceholder() { return this.cases.some((c) => (c.placeholder_fields || []).length); },
+
+    options(field, emptyLabel) {
+      const vals = [...new Set(this.cases.map((c) => c[field] || NONE))];
+      return vals.sort((a, b) => (a === NONE) - (b === NONE) || a.localeCompare(b))
+        .map((v) => ({ value: v, label: v === NONE ? emptyLabel : v }));
+    },
+    get projects() { return this.options('project', 'Not recorded'); },
+    get managers() { return this.options('manager', 'Not recorded'); },
+    get filtered() { return !!(this.q || this.project || this.manager || this.pace); },
+    clearFilters() { this.q = ''; this.project = ''; this.manager = ''; this.pace = ''; },
 
     get visible() {
       const q = this.q.toLowerCase().trim();
+      const match = (val, want) => !want || (want === NONE ? !val : val === want);
       const list = this.cases.filter((c) =>
-        (!this.filter || (c.flags || []).some((f) => f.type === this.filter)) &&
-        (!this.statusFilter || c.evidence_status === this.statusFilter) &&
-        (!q || [c.employee, c.case_id, c.project, c.tracker_status, c.evidence_status].join(' ').toLowerCase().includes(q)));
-      const k = this.sortKey, dir = this.sortDir;
-      return [...list].sort((a, b) => {
-        const va = k === 'severity' ? Ui.severity(a) : a[k];
-        const vb = k === 'severity' ? Ui.severity(b) : b[k];
-        if (va === vb) return (b.days_since_update || 0) - (a.days_since_update || 0);
-        return (va > vb ? 1 : -1) * dir;
-      });
+        (!q || String(c.employee).toLowerCase().includes(q)) &&
+        match(c.project, this.project) && match(c.manager, this.manager) &&
+        (!this.pace || Ui.paceKey(c) === this.pace));
+      return [...list].sort((a, b) => this.compare(a, b));
     },
 
-    open(id) { location.href = `case.html?id=${encodeURIComponent(id)}`; },
+    compare(a, b) {
+      const k = this.sortKey;
+      if (k === 'pace') return defaultOrder(a, b) * this.sortDir;
+      let va; let vb;
+      if (k === 'progress') { va = a.progress ? a.progress.reached : -1; vb = b.progress ? b.progress.reached : -1; }
+      else { va = a[k] || ''; vb = b[k] || ''; }
+      // Empty values (no project, no projection) always go last.
+      if (va === '' && vb !== '') return 1;
+      if (vb === '' && va !== '') return -1;
+      if (va === vb) return defaultOrder(a, b);
+      return (va > vb ? 1 : -1) * this.sortDir;
+    },
+    sortBy(key) {
+      if (this.sortKey === key) this.sortDir *= -1;
+      else { this.sortKey = key; this.sortDir = 1; }
+    },
+    ariaSort(key) { return this.sortKey !== key ? 'none' : (this.sortDir === 1 ? 'ascending' : 'descending'); },
+    sortMark(key) { return this.sortKey !== key ? '' : (this.sortDir === 1 ? ' ↑' : ' ↓'); },
+
+    pct(c) { return c.progress && c.progress.total ? Math.round((100 * c.progress.reached) / c.progress.total) : 0; },
+    link(c) {
+      const asOf = this.asOf && this.asOf !== this.meta.reference_date ? `&as_of=${this.asOf}` : '';
+      return `case.html?id=${encodeURIComponent(c.case_id)}${asOf}`;
+    },
+    open(c) { location.href = this.link(c); },
   };
 }
