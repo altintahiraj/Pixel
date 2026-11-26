@@ -1,0 +1,138 @@
+# Agent registry: the single source of truth for who does what.
+# Served at GET /api/agents, shown in each case's agent trace, and rendered into docs/AGENTS.md.
+# kind: rules = deterministic code | llm = uses the language model | hybrid = rules decide, LLM writes text
+
+agents:
+  - id: orchestrator
+    name: Orchestrator
+    kind: rules
+    purpose: Runs the specialist agents in order for a case, passes outputs between them, and records the trace and audit log.
+    triggers: [case opened, new evidence saved, action decided, readiness decided]
+    skills: [route_event, record_audit]
+    inputs: [case record, evidence, saved decisions]
+    outputs: [full case view, agent trace, audit entries]
+    rules:
+      - Agents run in a fixed order; no agent calls another directly.
+      - Every state change is written to the audit log with its evidence and actor.
+    human_check: none (coordination only)
+
+  - id: extractor
+    name: Evidence Extractor
+    kind: llm
+    purpose: Turns one unstructured message into structured facts, each with an exact quote.
+    triggers: [new evidence]
+    skills: [extract_facts, verify_quote, validate_fact_schema]
+    inputs: [one email, check-in or tracker note]
+    outputs: [facts with source_id and quote, rejected facts with reasons]
+    rules:
+      - E1 The LLM only proposes facts; it decides nothing.
+      - E2 A fact whose quote is not found word for word in the source is rejected.
+      - E3 Unknown fact types or values are rejected.
+      - E4 Invalid output is retried once, then marked for manual review.
+      - E5 Tracker rows are never sent to the LLM.
+    human_check: Coordinator reviews extracted facts before new evidence is saved.
+
+  - id: validator
+    name: Validator
+    kind: rules
+    purpose: Checks whether the case information can be trusted and what blocks progress.
+    triggers: [after extraction]
+    skills: [check_required_fields, check_staleness, check_access_states, check_open_requests, check_readiness_claims]
+    inputs: [case record, evidence, facts, rules.yaml]
+    outputs: [flags with severity and receipts, 11-item checklist]
+    rules:
+      - V1-V12 as listed in app/agents/validator.py; thresholds from rules.yaml.
+      - Only "usable" access counts as done.
+    human_check: none (flags are explainable and sourced)
+
+  - id: readiness
+    name: Readiness Assessor
+    kind: rules
+    purpose: Suggests a readiness level from observed execution evidence, using source authority.
+    triggers: [after validation]
+    skills: [rank_authority, map_execution_to_level]
+    inputs: [facts, flags, rules.yaml]
+    outputs: [suggested level, basis, sources, pending Technical Lead decision]
+    rules:
+      - R1 Technical Lead > Technical Manager > Line Manager > Employee > Tracker.
+      - R2 Independent on part of the scope and supported on the rest = Partially Ready, unless the Technical Lead classifies otherwise.
+      - R3 No suggestion from shadowing alone or from training counts.
+      - R4 A suggestion is never final until the Technical Lead confirms or overrides it.
+    human_check: Technical Lead confirms or overrides with a reason.
+
+  - id: reconciler
+    name: Status Reconciler
+    kind: hybrid
+    purpose: Decides the evidence-based status and confidence, and explains it in one sentence.
+    triggers: [after readiness assessment]
+    skills: [decide_status, explain_status]
+    inputs: [tracker status, flags, readiness suggestion]
+    outputs: [evidence status, confidence, explanation]
+    rules:
+      - S1 Any blocked access or unexplained "Blocked" -> Blocked.
+      - S2 Missing core fields, stale, unanswered or missed start -> Can't judge yet.
+      - S3 Otherwise the readiness suggestion, else the tracker stage with low confidence.
+      - S4 The LLM writes only the explanation; it cannot change status or confidence.
+    human_check: Coordinator sees tracker status and evidence status side by side.
+
+  - id: planner
+    name: Next-Action Planner
+    kind: rules
+    purpose: Turns flags into concrete actions with an owner, a due date and a reason.
+    triggers: [after reconciliation]
+    skills: [pick_action, resolve_owner, add_working_days]
+    inputs: [flags, case contacts, readiness, rules.yaml]
+    outputs: [action cards (proposed)]
+    rules:
+      - P1 One action per owner and problem; related flags are grouped.
+      - P2 Unknown owner -> PMO Coordinator.
+      - P3 Due in 1 working day for high severity, otherwise 2.
+    human_check: Coordinator approves, edits or rejects every action.
+
+  - id: writer
+    name: Follow-up Writer
+    kind: llm
+    purpose: Drafts a short, polite follow-up message for each proposed action.
+    triggers: [after planning]
+    skills: [draft_message]
+    inputs: [action, case facts]
+    outputs: [draft text per action]
+    rules:
+      - W1 Use only facts from the case; no invented dates, names or promises.
+      - W2 Falls back to a fixed template when the LLM is unavailable.
+      - W3 Nothing is sent; drafts wait for approval.
+    human_check: Coordinator edits the draft before approving.
+
+  - id: curator
+    name: Knowledge Curator
+    kind: rules
+    purpose: Keeps a central index of reusable KT material as folder references only.
+    triggers: [after extraction]
+    skills: [index_reference]
+    inputs: [doc_location facts]
+    outputs: [doc links per case, knowledge index per project]
+    rules:
+      - K1 Store the folder path and owner, never a copy of the documents.
+      - K2 Mark material as project-owned when the source says it must not be copied.
+    human_check: none
+
+skills:
+  route_event: Decide which agents run for an event and in what order.
+  record_audit: Append a timestamped entry with actor, event and source ids.
+  extract_facts: Ask the LLM for candidate facts from one message (JSON).
+  verify_quote: Check that a quote appears word for word in its source.
+  validate_fact_schema: Reject unknown fact types and impossible values.
+  check_required_fields: Flag blank project, manager, start date or movement.
+  check_staleness: Flag cases with no activity beyond the threshold.
+  check_access_states: Separate requested, approved and usable access.
+  check_open_requests: Find requests with no reply and items still awaited.
+  check_readiness_claims: Detect disagreeing readiness claims and missing dates.
+  rank_authority: Order sources by who may judge readiness.
+  map_execution_to_level: Map shadowing / supported / independent evidence to a level.
+  decide_status: Apply status rules S1-S3.
+  explain_status: Write a one-sentence explanation (LLM, template fallback).
+  pick_action: Choose the action type for a group of flags.
+  resolve_owner: Find the person or role responsible, with fallback.
+  add_working_days: Compute due dates on working days.
+  draft_message: Write the follow-up text (LLM, template fallback).
+  index_reference: Record a document location without copying content.

@@ -8,3 +8,4 @@ __pycache__/
 .idea/
 .vscode/
 node_modules/
+data/state.json
