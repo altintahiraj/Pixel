@@ -1,14 +1,14 @@
 # Pixel: Onboarding Evidence Assistant
 
 An evidence-checking control panel for employee onboarding and knowledge transfer.
-It gathers scattered tracker rows, emails and check-ins and tells the PMO Coordinator the real status of each person,
-what is missing or blocked, what proves it, and who should do what next. The Technical Lead confirms readiness.
+
+It gathers scattered tracker rows, emails and check-ins and tells the PMO Coordinator the real status of each person, what is missing or blocked, what proves it, and who should do what next. The Technical Lead confirms readiness.
 
 > Other tools give you a confident score. Ours tells you what it knows, how it knows it, and what it doesn't know yet.
 
 Built for the Engineering Albania Student Onboarding Hackathon. All data is fictional; integrations are mocked.
 
-## Quick start
+# Quick start
 
 ```bash
 python -m venv .venv
@@ -20,20 +20,23 @@ uvicorn app.main:app --reload
 
 Open http://localhost:8000 for the UI and http://localhost:8000/docs for the API.
 
-## AI answers and offline mode
+# AI answers and offline mode
 
 `data/llm_cache/` holds saved LLM answers, so the app runs without a key or network (`LLM_PROVIDER=mock`).
+
 The first version was seeded by `scripts/seed_llm_cache.py` from hand-checked facts (marked `"_seeded": true`).
+
 Running once with `LLM_PROVIDER=gemini` and a key replaces them with real model output; commit the folder afterwards.
+
 If the live call fails during a demo, the saved answer is used automatically.
 
-## Run the tests
+# Run the tests
 
 ```bash
 pytest
 ```
 
-## Project structure
+# Project structure
 
 | Path | What |
 | --- | --- |
@@ -47,17 +50,20 @@ pytest
 | `tests/test_traps.py` | One test per data trap |
 | `docs/AGENT_SPEC.md` | Working specification for the agents |
 
-## Current state
+# Current state
 
 The API currently serves the responses in `data/mock_api.json` (`DATA_SOURCE=mock`).
+
 When the agents are implemented, set `DATA_SOURCE=pipeline` in `.env` and the same endpoints return live results.
 
-## Branches
+# Branches
 
 Work on short-lived branches (`frontend/portfolio`, `backend/validator`, `docs/spec`) and merge into `main`.
+
 The final submission is a pull request reviewed by `federico-memetaj-eng` and our assigned mentor.
 
-## Security
+# Security
 
 No passwords or credentials are stored. `.env` is git-ignored; never commit API keys.
+
 Project documents are referenced by folder path only, never copied.
