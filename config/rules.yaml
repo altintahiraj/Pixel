@@ -32,6 +32,23 @@ special_statuses:
   blocked: Blocked
   insufficient: "Can't judge yet"
 
+# Status Reconciler (agents.yaml "reconciler"): first matching rule wins, S1 -> S2 -> S3.
+status_rules:
+  S1:                               # any BLOCKED flag or V8 (tracker says Blocked, no reason)
+    status: Blocked
+    confidence_from_evidence: high
+    confidence_tracker_only: low
+  S2:                               # V1 required field, STALE, UNANSWERED or V12 missed start
+    status: "Can't judge yet"
+    flag_types: [STALE, UNANSWERED]
+    flag_rules: [V1, V12]
+    confidence_low_when: [STALE, UNANSWERED, project_missing]
+    confidence: medium
+  S3:                               # readiness suggestion, else tracker stage
+    confidence_readiness: high
+    confidence_conflict_or_self_reported: medium
+    confidence_tracker_stage: low
+
 tracker_status_map:
   "Pre-Onboarding": PRE_ONBOARDING
   "Shadowing": SHADOWING
