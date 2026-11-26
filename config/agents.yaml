@@ -87,13 +87,13 @@ agents:
     inputs: [case record, facts, flags, readiness suggestion, technical-owner validations, user target adjustments, as-of date, rules.yaml]
     outputs: [milestones with expected and reached dates and receipts, progress (reached/total), target date and its source, pace (ahead / on_track / behind / cant_tell) with days, projected readiness date, why (reasons with sources), suggested target adjustment (proposed)]
     rules:
-      - F1 Milestones, in order (brief sections 7 and 8) - M1 access usable, M2 shadowing, M3 supported execution, M4 independent execution, M5 technical-owner validation. A milestone is reached only with a receipt (source_id + exact quote); the tracker alone never reaches one.
-      - F2 M1 counts only when every required system is usable (latest access state per system). M5 is reached only by a Technical Lead or Technical Manager validation; Line Manager and self-reported claims never reach it, so "Ready" comes only from technical-owner validation.
-      - F3 Target date = the user's latest adjustment, else an expected readiness date recorded in evidence, else a default plan (start date + default_plan_working_days) shown as "default" with a missing-date flag.
-      - F4 Expected date of each milestone = start date + its share of the plan, from rules.yaml.
-      - F5 Pace days = working days past the expected date of the earliest overdue, unreached milestone (behind), or how early the latest milestone was reached (ahead). Projected readiness date = target date plus or minus pace days.
-      - F6 Pace is cant_tell when the case is stale, project or start date is missing, or only the tracker speaks; behind when access is blocked or pace days exceed the tolerance (slightly or clearly, by threshold; blocked is always clearly); ahead beyond the tolerance; otherwise on_track.
-      - F7 Every pace and projection lists why - the flags and overdue milestones behind it, with their source ids.
+      - F1 Milestones, in order (brief sections 7 and 8) - M1 access usable, M2 shadowing, M3 supported execution, M4 independent execution, M5 technical-owner validation. A milestone is reached only with a receipt (source_id + exact quote); the tracker alone never reaches one. No implied milestones - without a receipt a milestone shows no_evidence once due (pending before), and does not count for pace.
+      - F2 M1 counts only when every system's latest access state is usable. M5 is reached only by a technical-owner validation recorded by the user with a Technical Lead or Technical Manager source; Line Manager and self-reported claims never reach it, so "Ready" comes only from technical-owner validation.
+      - F3 Target date = the user's latest adjustment, else an expected readiness date recorded in evidence, else the plan - start date + plan working days (60 by default, Reallocation 40, overridable per project and role in rules.yaml), shown as "default".
+      - F4 Expected date of each milestone = start date + its share of the plan, from rules.yaml. A user adjustment re-baselines - every expected date moves by the working days the target moved.
+      - F5 Pace uses only evidenced milestones - behind = working days past the expected date of the next milestone after the furthest reached one; ahead = how early the furthest one was reached. Projected readiness date = target date plus or minus those days.
+      - F6 Pace is cant_tell when the case is stale, project or start date is missing, or only the tracker speaks; behind when access is blocked (always clearly) or beyond the tolerance (slightly up to 5 working days, clearly beyond); ahead beyond the tolerance; otherwise on_track. Self-reported progress (Employee) never makes pace ahead - it is capped at on_track and marked self-reported until technical-owner validation.
+      - F7 Every pace and projection lists its reasons - every flag, the overdue and missing milestones, the default target - with source ids.
       - F8 The tool never changes a target date. It may propose an adjustment when the projection misses the target; only the user changes the target, with a required reason, recorded in the audit log.
     human_check: The user reads pace and projection with their reasons and decides whether to adjust the target date (reason required).
 
@@ -113,7 +113,7 @@ agents:
 
   - id: writer
     name: Follow-up Writer
-    kind: llm
+    kind: rules
     purpose: Drafts a short, polite follow-up message for each proposed action.
     triggers: [after planning]
     skills: [draft_message]
@@ -121,7 +121,7 @@ agents:
     outputs: [draft text per action]
     rules:
       - W1 Use only facts from the case; no invented dates, names or promises.
-      - W2 Falls back to a fixed template when the LLM is unavailable.
+      - W2 Template only for now; an LLM version must fall back to this template when the LLM is unavailable.
       - W3 Nothing is sent; drafts wait for approval.
     human_check: The user edits the draft before approving; the user sends it.
 

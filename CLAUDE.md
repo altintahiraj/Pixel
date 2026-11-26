@@ -38,7 +38,7 @@ pytest -q                          # must stay green
 | `app/main.py`, `app/data.py`, `app/llm.py` | backend-dev | API, data loading, LLM wrapper |
 | `config/rules.yaml` | backend-dev | Thresholds and rules: the executable spec |
 | `config/agents.yaml` | backend-dev + spec-writer | Registry of product agents and their skills |
-| `frontend/` | frontend-dev | HTML + Tailwind + Alpine.js, no build step |
+| `frontend/` | frontend-dev | HTML + plain CSS + Alpine.js (served locally), no build step |
 | `docs/AGENT_SPEC.md` | spec-writer | Working specification (judged: 25%) |
 | `tests/` | qa-tester (+ backend-dev) | One test per data trap |
 | `data/mock_api.json` | nobody | Frozen reference output. Do not edit. |
@@ -70,62 +70,58 @@ pytest -q                          # must stay green
 
 | Agent | File | Status |
 | --- | --- | --- |
-| Evidence Extractor | `app/agents/extractor.py` | Done, tested |
-| Validator | `app/agents/validator.py` | Done, tested (rules V1-V12) |
-| Readiness Assessor | `app/agents/readiness.py` | Done, tested (rules R1-R4) |
-| Status Reconciler | `app/agents/reconciler.py` | Done, tested (rules S1-S4) |
-| Next-Action Planner | `app/agents/next_action.py` | Done, tested (rules P1-P3) |
-| Progress Forecaster | `app/agents/forecaster.py` | To do (rules F1-F8) |
-| Follow-up Writer | `app/agents/writer.py` | To do |
-| Knowledge Curator | `app/agents/curator.py` | To do |
-| Orchestrator | `app/pipeline.py` | To do |
+| Evidence Extractor | `app/agents/extractor.py` | Done, tested (E1-E5) |
+| Validator | `app/agents/validator.py` | Done, tested (V1-V12; latest access state per system) |
+| Readiness Assessor | `app/agents/readiness.py` | Done, tested (R1-R4) |
+| Status Reconciler | `app/agents/reconciler.py` | Done, tested (S1-S4) |
+| Progress Forecaster | `app/agents/forecast.py` | Done, tested (F1-F8) |
+| Next-Action Planner | `app/agents/next_action.py` | Done, tested (P1-P3) |
+| Follow-up Writer | `app/agents/writer.py` | Done, template only (W1-W3) |
+| Knowledge Curator | `app/agents/curator.py` | Done, tested (K1-K2) |
+| Orchestrator | `app/pipeline.py` | Done, tested (trace, saved state) |
 
-Rules for each agent are in `config/agents.yaml`. Build order: Forecaster → Writer → Curator → Orchestrator → API wiring.
+Rules for each agent are in `config/agents.yaml`; numbers in `config/rules.yaml`.
 Pipeline order: Extractor → Validator → Readiness → Reconciler → Forecaster → Planner → Writer → Curator.
 
-## Backend: remaining work (detailed)
+## Data source and state
 
-1. **Readiness Assessor** `assess(facts, flags, evidence, rules) -> dict | None`
-   - Readiness claims: pick the one from the highest authority in `rules.readiness_authority`.
-   - Else from `kt_progress`: independent on part + supported on the rest -> "Partially Ready" (rule R2).
-   - Only shadowing or no execution evidence -> `None` (rule R3).
-   - Output: `{suggested_level, basis, source_ids, authority, tl_decision: {state: "pending", ...}}`.
-   - Expected: Eva -> Ready with Support (Technical Lead); Owen -> Partially Ready (Employee); all others -> None.
-2. **Status Reconciler** `reconcile(case, flags, readiness, rules) -> {evidence_status, confidence, status_explanation}`
-   - S1 any BLOCKED flag or rule V8 -> "Blocked" (confidence high if from evidence, low if only tracker).
-   - S2 V1, STALE, UNANSWERED or V12 -> "Can't judge yet" (low if STALE/UNANSWERED/project missing, else medium).
-   - S3 readiness suggestion -> its level (medium if CONFLICT or self-reported, else high); else tracker stage, low.
-   - Explanation: LLM via `app.llm.complete_json`; on any error use a template built from flag reasons.
-   - Must match `evidence_status` and `confidence` in `data/mock_api.json` for all 10 cases.
-3. **Next-Action Planner** -> action cards `{action_id, action, owner_role, owner_name, due_date, reason, flag_ids, draft_text, state: "proposed"}`
-   - One action per blocked system; unanswered request -> escalate to its `to_role` (group related MISSING flags);
-     conflict -> inform the lower authority; readiness pending -> ask Technical Lead to confirm and set a date;
-     remaining flags -> one "request update" to the line manager, or PMO Coordinator if no manager.
-   - Due: 1 working day for high severity, else 2. Action ids stable: `AC-<case>-<n>`.
-4. **Progress Forecaster** (rules only, no LLM) `forecast(case, facts, flags, readiness, adjustments, as_of, rules) -> dict`
-   - Milestones M1-M5 as listed at the top. Each: `{milestone_id, name, expected_date, reached_date, source_ids, quote}`;
-     `reached_date` is null without a receipt (F1). M1 uses only the latest `access_state` per system.
-   - Target date (F3): the user's latest adjustment, else a recorded expected readiness date (fact with receipt), else
-     a default plan of `start_date + default_plan_working_days` marked `target_source: "default"` plus a MISSING flag.
-   - Expected milestone dates (F4): start date plus a share of the plan, from `rules.yaml` (assumptions to confirm with
-     the Business Owner): M1 2 working days, M2 15%, M3 40%, M4 75%, M5 100%.
-   - Pace days (F5): working days between `as_of` and the expected date of the earliest overdue, unreached milestone
-     (behind); or how early the latest milestone was reached (ahead). `projected_ready_date = target ± pace days`.
-   - Pace (F6): `cant_tell` if STALE, project or start date missing, or no evidence beyond the tracker; `behind` if any
-     BLOCKED flag or pace days > tolerance (`slightly` up to 5 working days, `clearly` beyond, or always `clearly` when blocked);
-     `ahead` if ahead by more than the tolerance (2 working days); else `on_track`.
-   - `why`: the flag reasons and the overdue milestone that drive the pace, each with source ids.
-   - `suggested_adjustment` (F8): `{date, reason, state: "proposed"}` when the projection misses the target by more than the
-     tolerance. It is only a suggestion; the target changes only through `POST /api/cases/{id}/target` (date + required reason).
-   - Output adds `pace, pace_severity, pace_days, progress {reached, total}, target_date, target_source,
-     projected_ready_date, milestones, why, suggested_adjustment` to the case. Test every rule, and all 10 cases.
-5. **Follow-up Writer**: draft per action via LLM; template fallback ("Hi <name>, ... Thanks"). Only facts from the case.
-   Drafts are sent by the user (the Business Owner); nothing is sent automatically.
-6. **Knowledge Curator**: `doc_location` facts -> `doc_links` `{label, path, source_id, note}`; note "Project-owned: reference only" when the source forbids copying. Also `GET /api/knowledge`.
-7. **Orchestrator** (`app/pipeline.py`): run agents in order, cache facts per evidence id, build `trace` (one entry per agent: agent id, skills from `agents.yaml`, llm_used, summary), write audit entries.
-   State (added evidence, action decisions, technical-owner validations, target adjustments, audit) in `data/state.json` (git-ignored).
-8. **API wiring** (`app/main.py`): when `DATA_SOURCE=pipeline`, all endpoints use the orchestrator; saving evidence returns the updated case plus `changed` (what differs from before). Add `GET /api/agents` serving `config/agents.yaml`.
-   Case and portfolio endpoints accept `?as_of=YYYY-MM-DD` (default: the scenario date). Add `POST /api/cases/{id}/target`
-   `{date, reason}`: 400 without a reason; writes an audit entry.
-9. Test: pipeline status and flag types match `data/mock_api.json` for all 10 cases; the demo email makes Orion usable and leaves only the Helix blocker.
-   Forecaster: no milestone without a receipt; "Ready" only from technical-owner validation; target unchanged unless the user adjusts it.
+- `DATA_SOURCE=pipeline` (default): every endpoint runs the agents. `DATA_SOURCE=mock` serves the frozen
+  `data/mock_api.json`. A `.env` value wins over the default, so set `DATA_SOURCE=pipeline` there too.
+- Saved decisions (added evidence, action decisions, technical-owner validations, target adjustments, audit)
+  live in `data/state.json` (git-ignored; `PIXEL_STATE` overrides the path). SQLite comes later.
+- Tests run the pipeline offline (`tests/conftest.py`: `LLM_PROVIDER=mock`, a throwaway state file).
+
+## Progress Forecaster (`app/agents/forecast.py`, rules only)
+
+`forecast(case, evidence, facts, flags, validations, adjustments, as_of, rules)` adds to each case and summary row:
+`as_of, target_date, target_source (default | evidence | adjusted), plan_working_days, plan_basis, progress {reached, total},
+pace (ahead | on_track | behind | cant_tell), pace_days (working days), pace_severity (slightly | clearly),
+pace_self_reported, projected_ready_date, milestones, reasons, suggested_adjustment`.
+
+- Milestones: `{id, name, expected_date, reached_date, source_ids, quote, status: reached | no_evidence | pending, self_reported}`.
+  `reached` needs a receipt. No implied milestones: without a receipt a milestone is `no_evidence` once due, else `pending`.
+- Plan: 60 working days (New Hire default), Reallocation 40, overridable per project and role (`forecast.plan_overrides`).
+  A recorded expected readiness date replaces the plan. A user adjustment moves every expected date by the same working days.
+- Pace uses only evidenced milestones: behind = working days past the expected date of the next milestone after the
+  furthest reached one; ahead = how early the furthest one was reached. Blocked access is always behind (clearly).
+  Self-reported progress (Employee) never makes pace "ahead": it is capped at `on_track` with `pace_self_reported: true`.
+- `cant_tell` when stale, project or start date missing, or only the tracker speaks.
+- The final milestone (M5) is reached only by a recorded technical-owner validation. `suggested_adjustment
+  {new_date, reason, state: "proposed"}` is never applied.
+
+## API (pipeline mode)
+
+- `GET /api/cases?as_of=YYYY-MM-DD`, `GET /api/cases/{id}?as_of=`: default as-of is the scenario date, or the
+  latest evidence date when newer. Evidence after the as-of date is ignored.
+- `POST /api/cases/{id}/target {new_date, reason}`: 400 without a reason; stored and audited.
+- `POST /api/cases/{id}/validation {level, source_id, note}`: `source_id` must be evidence of that case from a
+  Technical Lead or Technical Manager; marks M5 reached with that receipt and settles readiness; audited.
+- `POST /api/cases/{id}/evidence[/preview]`, `POST /api/actions/{id}/decision` (logged, never sent),
+  `GET /api/cases/{id}/audit`, `GET /api/knowledge`, `GET /api/agents`, `GET /api/meta`.
+- `POST /api/cases/{id}/readiness` is kept for the mock contract only; use `/validation`.
+
+## Next
+
+- Frontend: record technical-owner validation; show "self-reported" and "No evidence"; drop client-side placeholders.
+- Follow-up Writer with the LLM (template stays as the fallback). SQLite for state. Update `docs/AGENT_SPEC.md`.
+- Readiness R5: a lone Line Manager "Ready" claim is still suggested as "Ready"; cap it below "Ready".

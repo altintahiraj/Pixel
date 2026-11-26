@@ -9,3 +9,6 @@ __pycache__/
 .vscode/
 node_modules/
 data/state.json
+
+# Hackathon brief (reference only, not part of the repo)
+Hackathon_Student_Starter_Pack.pdf

@@ -93,7 +93,7 @@ def propose(case: dict, flags: list[dict], readiness: dict | None, rules: dict,
             due_date=add_working_days(start, days).isoformat(), reason=reason,
             flag_ids=[f["flag_id"] for f in group],
             draft_text=_draft(owner_name, owner_role, case, reason, ask), state="proposed",
-            kind=kind, severity=severity, rule=rule, draft_source="template"))
+            kind=kind, severity=severity, rule=rule, draft_source="template", request=ask))
 
     # P1a one action per blocked system; P2 approver not named -> PMO Coordinator
     blocked = [f for f in left if f["type"] == "BLOCKED"]
@@ -173,7 +173,7 @@ def propose(case: dict, flags: list[dict], readiness: dict | None, rules: dict,
                 owner = pl["manager_role"] if manager else fallback
                 who = manager or "the project"
                 add(pl["readiness_action"], "P1",
-                    f"Ask {who} to name {emp}'s {tl} and schedule the readiness confirmation",
+                    f"Ask {who} to name {emp}'s {tl} and schedule the final readiness review",
                     owner, name_for(owner) if manager else None, group,
                     f"Could you tell us the {tl} and schedule the readiness review?")
 
