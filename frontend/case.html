@@ -4,40 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pixel · Case detail</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="css/app.css">
   <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
   <script src="js/client.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/fx.js"></script>
   <script src="js/case.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-900" x-data="caseView()" x-init="init()">
+<body class="text-slate-900" x-data="caseView()" x-init="init()">
 
-  <div x-show="meta.mock_mode" x-cloak class="bg-indigo-700 text-white text-sm text-center py-1.5">Demo mode: AI responses are cached</div>
+  <div x-show="meta.mock_mode" x-cloak class="bg-indigo-600/90 text-white text-xs text-center py-1.5 tracking-wide">Demo mode: AI responses are cached</div>
 
-  <header class="bg-white border-b border-slate-200">
-    <div class="max-w-[1500px] mx-auto px-6 py-3 flex items-center gap-6">
-      <a href="index.html" class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-md bg-indigo-700 text-white font-bold grid place-items-center">P</div>
+  <header class="glass-dark sticky top-0 z-40">
+    <div class="max-w-[1500px] mx-auto px-6 py-3 flex items-center gap-6 text-white">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 grid place-items-center font-extrabold shadow-lg shadow-indigo-900/50">P</div>
         <div class="font-semibold">Pixel</div>
       </a>
-      <nav class="text-sm flex gap-4">
-        <a href="index.html" class="text-slate-600 hover:text-indigo-700">Portfolio</a>
-        <span class="text-slate-300">/</span>
-        <span class="font-semibold text-indigo-700" x-text="id"></span>
+      <nav class="text-sm flex items-center gap-2">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg hover:bg-white/10 text-indigo-100">Portfolio</a>
+        <span class="text-white/30">/</span>
+        <span class="px-3 py-1.5 rounded-lg bg-white/10 font-medium" x-text="id"></span>
       </nav>
-      <div class="ml-auto text-sm text-slate-500" x-show="meta.reference_date">Data as of <span class="font-medium text-slate-700" x-text="Ui.fmtDate(meta.reference_date)"></span></div>
+      <button @click="$dispatch('open-palette')" class="ml-auto hidden md:flex items-center gap-2 text-sm text-indigo-100/80 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-1.5">
+        Jump to case <kbd class="text-[10px] border border-white/20 rounded px-1">Ctrl K</kbd>
+      </button>
+      <div class="text-xs text-indigo-100/70" x-show="meta.reference_date">Data as of <span class="font-medium text-white" x-text="Ui.fmtDate(meta.reference_date)"></span></div>
     </div>
   </header>
 
   <div x-show="error" x-cloak class="max-w-3xl mx-auto mt-8 p-4 rounded-md bg-red-50 text-red-700" x-text="error"></div>
 
   <template x-if="c">
-  <main class="max-w-[1500px] mx-auto px-6 py-5">
+  <main class="max-w-[1500px] mx-auto px-6 py-5 stage">
 
     <!-- Case header -->
-    <section class="bg-white border border-slate-200 rounded-lg p-4 mb-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+    <section class="panel enter3d p-4 mb-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+      <span class="w-12 h-12 rounded-full grid place-items-center text-base font-bold ring-4" :class="Ui.avatarClass(c.evidence_status)" x-text="Ui.initials(c.record.employee)"></span>
       <div>
         <h1 class="text-xl font-semibold" x-text="c.record.employee"></h1>
         <div class="text-sm text-slate-500"><span x-text="c.record.case_id"></span> · <span x-text="c.record.movement"></span></div>
@@ -64,11 +71,14 @@
 
       <!-- LEFT: Evidence timeline -->
       <section class="lg:col-span-4">
-        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Evidence timeline (<span x-text="c.evidence.length"></span>)</h2>
-        <div class="col-scroll space-y-3 pr-1">
-          <template x-for="ev in timeline" :key="ev.evidence_id">
+        <h2 class="text-xs font-semibold uppercase tracking-[.18em] text-indigo-200/80 mb-2">Evidence timeline (<span x-text="c.evidence.length"></span>)</h2>
+        <div class="col-scroll pr-1">
+          <div class="relative tl-line space-y-3">
+          <template x-for="(ev, n) in timeline" :key="ev.evidence_id">
+            <div class="relative pl-10 enter3d" :style="`--i:${n + 2}`">
+            <span class="absolute left-[6px] top-4 w-5 h-5 rounded-full grid place-items-center text-[9px] font-bold text-white ring-4 ring-[#0b0d22]" :class="Ui.typeColor(ev.type)" x-text="Ui.typeIcon(ev.type)"></span>
             <article :id="'ev-' + ev.evidence_id" :data-key="'evidence:' + ev.evidence_id"
-              class="bg-white border rounded-lg p-3 transition"
+              class="bg-white/95 border rounded-xl p-3 transition shadow-lg shadow-black/20"
               :class="activeEv === ev.evidence_id ? 'border-indigo-500' : 'border-slate-200'">
               <div class="flex items-center gap-2 text-xs text-slate-500">
                 <span class="font-semibold text-slate-700" x-text="ev.evidence_id"></span>
@@ -89,7 +99,9 @@
                 </template>
               </div>
             </article>
+            </div>
           </template>
+          </div>
         </div>
       </section>
 
@@ -98,7 +110,7 @@
         <div class="col-scroll space-y-4 pr-1">
 
           <!-- Status -->
-          <div class="bg-white border border-slate-200 rounded-lg p-4" data-key="status">
+          <div class="panel enter3d p-4" style="--i:2" data-key="status">
             <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Evidence says</div>
             <div class="mt-2 flex items-center gap-3">
               <span class="px-3 py-1.5 rounded-md text-base font-semibold" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
@@ -125,11 +137,31 @@
                 </div>
               </template>
             </div>
+
+            <!-- Readiness ladder -->
+            <div class="mt-5">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 mb-5">
+                <span class="font-semibold uppercase tracking-wide">Readiness ladder</span>
+                <span x-show="ladderNote" x-text="ladderNote" class="italic"></span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                <template x-for="(l, i) in levels" :key="l">
+                  <div class="relative">
+                    <div x-show="i === trIdx" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[9px] font-semibold text-slate-400 whitespace-nowrap flex flex-col items-center">
+                      tracker
+                      <svg class="w-2 h-2" viewBox="0 0 10 10" fill="currentColor"><path d="M0 0h10L5 7z"/></svg>
+                    </div>
+                    <div class="h-3 rounded-full transition-all duration-700" :class="ladderFill(i)"></div>
+                    <div class="mt-1.5 text-[10px] leading-tight text-center" :class="i === evIdx ? 'font-bold text-slate-900' : 'text-slate-400'" x-text="l"></div>
+                  </div>
+                </template>
+              </div>
+            </div>
           </div>
 
           <!-- Technical Lead review (screen 4) -->
           <template x-if="c.readiness">
-            <div class="bg-white border-2 border-indigo-600 rounded-lg p-4" data-key="readiness">
+            <div class="panel enter3d p-4 ring-2 ring-violet-400 shadow-[0_0_40px_-10px_rgba(167,139,250,.8)]" style="--i:3" data-key="readiness">
               <div class="flex items-center">
                 <div class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Technical Lead review</div>
                 <span class="ml-auto text-xs text-slate-500">AI suggests, the Technical Lead decides</span>
@@ -192,7 +224,7 @@
           </template>
 
           <!-- Access -->
-          <div class="bg-white border border-slate-200 rounded-lg p-4">
+          <div class="panel enter3d p-4" style="--i:4">
             <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Access per system</div>
             <div x-show="!c.access.length" class="text-sm text-slate-400">No access evidence for this case yet.</div>
             <template x-for="a in c.access" :key="a.system">
@@ -219,9 +251,18 @@
           </div>
 
           <!-- Checklist -->
-          <div class="bg-white border border-slate-200 rounded-lg p-4">
-            <div class="flex items-center mb-2">
-              <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Onboarding checklist</div>
+          <div class="panel enter3d p-4" style="--i:5">
+            <div class="flex items-center mb-2 gap-3">
+              <svg width="64" height="64" viewBox="0 0 64 64" class="shrink-0 -rotate-90">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="#e2e8f0" stroke-width="7"/>
+                <circle cx="32" cy="32" r="26" fill="none" stroke="url(#ringgrad)" stroke-width="7" stroke-linecap="round"
+                  :stroke-dasharray="Ui.ring(checklistCount('done'), c.checklist.length)" style="transition: stroke-dasharray 1s ease"/>
+                <defs><linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
+              </svg>
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Onboarding checklist</div>
+                <div class="text-2xl font-extrabold"><span x-text="checklistCount('done')"></span><span class="text-slate-400 text-base font-semibold">/<span x-text="c.checklist.length"></span> done</span></div>
+              </div>
               <div class="ml-auto text-xs text-slate-500">
                 <span x-text="checklistCount('done')"></span> done ·
                 <span x-text="checklistCount('blocked')"></span> blocked ·
@@ -249,11 +290,11 @@
 
       <!-- RIGHT: Next actions -->
       <section class="lg:col-span-3">
-        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Next actions (<span x-text="openActions"></span> open)</h2>
+        <h2 class="text-xs font-semibold uppercase tracking-[.18em] text-indigo-200/80 mb-2">Next actions (<span x-text="openActions"></span> open)</h2>
         <div class="col-scroll space-y-3 pr-1">
-          <div x-show="!c.actions.length" class="text-sm text-slate-400">No actions proposed.</div>
+          <div x-show="!c.actions.length" class="text-sm text-indigo-100/60">No actions proposed.</div>
           <template x-for="a in c.actions" :key="a.action_id">
-            <div class="bg-white border border-slate-200 rounded-lg p-3" :data-key="'action:' + a.action_id"
+            <div class="panel tilt enter3d p-3" data-tilt="4" :data-key="'action:' + a.action_id"
               :class="a.state !== 'proposed' ? 'opacity-70' : ''">
               <div class="flex items-start gap-2">
                 <div class="text-sm font-medium flex-1" x-text="a.action"></div>
@@ -300,7 +341,7 @@
           </template>
 
           <!-- Audit log -->
-          <details class="bg-white border border-slate-200 rounded-lg p-3" x-show="audit.length">
+          <details class="panel p-3" x-show="audit.length">
             <summary class="text-xs font-semibold uppercase tracking-wide text-slate-500 cursor-pointer">Audit log (<span x-text="audit.length"></span>)</summary>
             <template x-for="(e, i) in audit" :key="i">
               <div class="text-xs py-1 border-t border-slate-100">
@@ -316,8 +357,8 @@
   </template>
 
   <!-- Add evidence modal (screen 3) -->
-  <div x-show="modal.open" x-cloak class="fixed inset-0 bg-slate-900/50 grid place-items-center z-50" @keydown.escape.window="modal.open = false">
-    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl p-5" @click.outside="modal.open = false">
+  <div x-show="modal.open" x-cloak class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm grid place-items-center z-50" @keydown.escape.window="modal.open = false">
+    <div class="bg-white rounded-2xl shadow-2xl ring-1 ring-white/20 w-full max-w-2xl p-6 enter3d" @click.outside="modal.open = false">
       <div class="flex items-center mb-3">
         <h3 class="text-lg font-semibold">Add evidence</h3>
         <span class="ml-3 text-xs text-slate-500" x-text="modal.step === 'input' ? 'Step 1 of 2: paste' : 'Step 2 of 2: review extracted facts'"></span>
@@ -377,5 +418,31 @@
 
   <!-- Toast -->
   <div x-show="toast" x-cloak x-transition class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-md shadow-lg" x-text="toast"></div>
+  <!-- Command palette: Ctrl+K -->
+  <div x-data="palette()" @keydown.window="key($event)" @open-palette.window="toggle()">
+    <div x-show="open" x-cloak x-transition.opacity class="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-sm flex items-start justify-center pt-[12vh]" @click.self="open = false">
+      <div class="w-full max-w-xl bg-white rounded-xl shadow-2xl ring-1 ring-slate-200 overflow-hidden" x-transition>
+        <div class="flex items-center gap-3 px-4 border-b border-slate-100">
+          <svg class="w-5 h-5 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 104.38 8.83l3.4 3.4a.75.75 0 101.06-1.06l-3.4-3.4A5.5 5.5 0 009 3.5zM5 9a4 4 0 118 0 4 4 0 01-8 0z" clip-rule="evenodd"/></svg>
+          <input x-ref="pin" x-model="q" @input="idx = 0" @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go(results[idx])"
+            class="flex-1 py-4 outline-none text-base" placeholder="Jump to a person, case, project or flag…">
+          <kbd class="text-[10px] text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">ESC</kbd>
+        </div>
+        <ul class="max-h-80 overflow-y-auto py-2">
+          <template x-for="(c, i) in results" :key="c.case_id">
+            <li @click="go(c)" @mouseenter="idx = i" class="px-4 py-2.5 flex items-center gap-3 cursor-pointer" :class="i === idx ? 'bg-indigo-50' : ''">
+              <span class="w-8 h-8 rounded-full grid place-items-center text-xs font-bold ring-2" :class="Ui.avatarClass(c.evidence_status)" x-text="Ui.initials(c.employee)"></span>
+              <div class="flex-1">
+                <div class="text-sm font-medium" x-text="c.employee"></div>
+                <div class="text-xs text-slate-500"><span x-text="c.case_id"></span> · <span x-text="c.project || 'no project'"></span></div>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
+            </li>
+          </template>
+          <li x-show="!results.length" class="px-4 py-6 text-center text-sm text-slate-400">No match</li>
+        </ul>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

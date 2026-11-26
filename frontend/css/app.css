@@ -22,3 +22,65 @@ mark.receipt-active { background: #fde047; box-shadow: 0 0 0 3px #fde04788; anim
 /* Column scroll areas on the case page */
 .col-scroll { max-height: calc(100vh - 170px); overflow-y: auto; }
 @media (max-width: 1023px) { .col-scroll { max-height: none; } }
+
+/* ================= Cinema 3D theme ================= */
+body.cinema {
+  background: radial-gradient(1200px 600px at 15% -10%, #312e81 0%, transparent 60%),
+              radial-gradient(900px 500px at 110% 10%, #4c1d95 0%, transparent 55%),
+              radial-gradient(800px 600px at 50% 120%, #0e7490 0%, transparent 60%),
+              #070815;
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+#fx-stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+body.cinema > *:not(#fx-stars) { position: relative; z-index: 1; }
+/* slow moving aurora */
+body.cinema::before {
+  content: ""; position: fixed; inset: -20%; z-index: 0; pointer-events: none; opacity: .35;
+  background: conic-gradient(from 0deg at 50% 50%, #6366f1, #a855f7, #06b6d4, #6366f1);
+  filter: blur(120px); animation: aurora 26s linear infinite;
+}
+@keyframes aurora { to { transform: rotate(360deg); } }
+
+/* glass header */
+.glass-dark { background: rgba(10, 12, 30, .55); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.08); }
+
+/* stage + 3D entrance */
+.stage { perspective: 1400px; }
+.enter3d { animation: enter3d .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); transform-origin: 50% 0; }
+@keyframes enter3d {
+  from { opacity: 0; transform: translateY(40px) translateZ(-220px) rotateX(18deg); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.title-in { animation: titlein 1.2s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes titlein { from { opacity: 0; letter-spacing: .3em; filter: blur(8px); } to { opacity: 1; letter-spacing: normal; filter: none; } }
+
+/* tilt cards with moving glare */
+.tilt { transition: transform .18s ease-out, box-shadow .3s; transform-style: preserve-3d; will-change: transform; position: relative; }
+.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(400px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.45), transparent 45%); }
+.tilt:hover::after { opacity: 1; }
+.tilt:hover { box-shadow: 0 30px 60px -20px rgba(49, 46, 129, .55), 0 0 0 1px rgba(165,180,252,.5); }
+
+/* glass panels for content (light, readable on a projector) */
+.panel { background: rgba(255,255,255,.94); border: 1px solid rgba(255,255,255,.6); border-radius: 14px;
+  box-shadow: 0 20px 50px -25px rgba(0,0,0,.6); }
+.panel-dark { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; backdrop-filter: blur(10px); }
+.neon-text { background: linear-gradient(90deg, #c7d2fe, #f0abfc, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* evidence-status glow */
+.glow-red { box-shadow: 0 0 22px rgba(220,38,38,.55); }
+.glow-amber { box-shadow: 0 0 22px rgba(245,158,11,.5); }
+.glow-green { box-shadow: 0 0 22px rgba(5,150,105,.55); }
+
+/* distribution bar segments */
+.seg { transition: flex-grow .9s cubic-bezier(.2,.8,.2,1), opacity .3s; }
+
+/* timeline line */
+.tl-line::before { content: ""; position: absolute; left: 15px; top: 8px; bottom: 8px; width: 2px;
+  background: linear-gradient(#6366f1, #a855f7 50%, #06b6d4); opacity: .5; }
+
+/* scrollbar on dark */
+body.cinema ::-webkit-scrollbar { width: 8px; } body.cinema ::-webkit-scrollbar-thumb { background: rgba(148,163,184,.4); border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) { .enter3d, .title-in, body.cinema::before { animation: none !important; } }

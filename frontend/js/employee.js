@@ -28,6 +28,26 @@ function employeeView() {
         { label: 'KT Owner', value: k.kt_owner },
       ];
     },
+    get doneCount() { return this.c.checklist.filter((i) => i.state === 'done').length; },
+    // Simple journey derived from the checklist (ids from the brief's 11-item checklist).
+    get journey() {
+      const st = (ids) => {
+        const items = this.c.checklist.filter((i) => ids.includes(i.id));
+        if (items.some((i) => i.state === 'blocked')) return 'blocked';
+        if (items.length && items.every((i) => i.state === 'done')) return 'done';
+        return 'todo';
+      };
+      const steps = [
+        { label: 'Start confirmed', hint: 'date and movement', state: st([1]) },
+        { label: 'Role and team', hint: 'project, contacts', state: st([2, 3]) },
+        { label: 'Access', hint: 'accounts usable', state: st([4, 5]) },
+        { label: 'Learning', hint: 'KT and practice', state: st([6, 7]) },
+        { label: 'Readiness review', hint: 'technical owner', state: st([8, 9]) },
+      ];
+      const firstOpen = steps.findIndex((s) => s.state !== 'done');
+      if (firstOpen >= 0 && steps[firstOpen].state === 'todo') steps[firstOpen].state = 'now';
+      return steps;
+    },
     // Employee's own actions first, then what they are waiting on.
     get pending() {
       return this.c.actions

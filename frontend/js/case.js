@@ -56,6 +56,17 @@ function caseView() {
       return [...new Set(ids)];
     },
     checklistCount(state) { return this.c.checklist.filter((i) => i.state === state).length; },
+    get evIdx() { return Ui.levelIndex(this.c.evidence_status); },
+    get trIdx() { return Ui.levelIndex(Ui.TRACKER_LEVEL[this.c.record.tracker_status]); },
+    get ladderNote() {
+      if (this.evIdx >= 0) return this.trIdx >= 0 && this.trIdx !== this.evIdx ? 'Tracker and evidence disagree' : '';
+      return this.c.evidence_status === 'Blocked' ? 'Blocked: cannot progress until the blocker is removed' : 'Not enough evidence to place on the ladder';
+    },
+    ladderFill(i) {
+      if (this.evIdx < 0) return this.c.evidence_status === 'Blocked' ? 'bg-red-200' : 'bg-slate-200';
+      if (i > this.evIdx) return 'bg-slate-200';
+      return this.c.evidence_status === 'Ready' ? 'bg-emerald-500' : 'bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_0_12px_rgba(245,158,11,.6)]';
+    },
     accessStep(a) { return a.usable ? 3 : a.approved ? 2 : a.requested ? 1 : 0; },
 
     // ---------- receipts ----------

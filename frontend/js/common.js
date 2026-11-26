@@ -77,5 +77,52 @@
       return html;
     },
   };
+  // ---- visual helpers ----
+  Ui.TRACKER_LEVEL = { 'Shadowing': 'Shadowing', 'KT Started': 'Shadowing', 'Partially Ready': 'Partially Ready',
+    'Ready with Support': 'Ready with Support', 'Ready': 'Ready', 'Independent': 'Ready' };
+  Ui.TRACKER_POSITIVE = ['On Track', 'Ready with Support', 'Partially Ready', 'Shadowing', 'KT Started', 'Ready'];
+  Ui.levelIndex = (s) => Ui.LEVELS.indexOf(s === 'Independent' ? 'Ready' : s);
+  Ui.initials = (name) => (name || '?').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  Ui.avatarClass = (s) => ({
+    'Blocked': 'bg-red-100 text-red-700 ring-red-200',
+    "Can't judge yet": 'bg-slate-100 text-slate-600 ring-slate-200',
+    'Ready': 'bg-emerald-100 text-emerald-700 ring-emerald-200',
+  }[s] || 'bg-amber-100 text-amber-800 ring-amber-200');
+  Ui.barColor = (s) => ({ 'Blocked': '#dc2626', "Can't judge yet": '#94a3b8', 'Ready': '#059669', 'Independent': '#059669' }[s] || '#f59e0b');
+  // SVG ring: returns stroke-dasharray for a circle of radius r
+  Ui.ring = (value, total, r = 26) => {
+    const c = 2 * Math.PI * r;
+    const v = total ? Math.max(0, Math.min(1, value / total)) : 0;
+    return `${(c * v).toFixed(1)} ${c.toFixed(1)}`;
+  };
+  Ui.typeIcon = (t) => ({ email: 'M', 'check-in': 'C', 'tracker-note': 'N', tracker: 'T', decision: 'D', note: 'N' }[t] || '•');
+  Ui.typeColor = (t) => ({ email: 'bg-indigo-600', 'check-in': 'bg-sky-600', tracker: 'bg-slate-500', 'tracker-note': 'bg-slate-500', decision: 'bg-emerald-600', note: 'bg-violet-600' }[t] || 'bg-slate-400');
+
   window.Ui = Ui;
 })();
+
+/* Command palette (Ctrl+K / Cmd+K): jump to any case from any page. */
+function palette() {
+  return {
+    open: false, q: '', items: [], idx: 0, loaded: false,
+    async toggle() {
+      this.open = !this.open;
+      if (this.open) {
+        this.q = ''; this.idx = 0;
+        if (!this.loaded) { try { this.items = await PixelClient.getCases(); this.loaded = true; } catch (e) { this.items = []; } }
+        this.$nextTick(() => this.$refs.pin && this.$refs.pin.focus());
+      }
+    },
+    get results() {
+      const q = this.q.toLowerCase().trim();
+      return this.items.filter((c) => !q || [c.employee, c.case_id, c.project, c.evidence_status, ...(c.flags || []).map((f) => f.type)]
+        .join(' ').toLowerCase().includes(q)).slice(0, 8);
+    },
+    move(d) { const n = this.results.length; if (n) this.idx = (this.idx + d + n) % n; },
+    go(c) { if (c) location.href = `case.html?id=${encodeURIComponent(c.case_id)}`; },
+    key(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.toggle(); }
+      else if (e.key === 'Escape' && this.open) this.open = false;
+    },
+  };
+}

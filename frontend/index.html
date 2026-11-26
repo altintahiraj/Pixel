@@ -4,66 +4,92 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pixel · Onboarding portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="css/app.css">
   <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
   <script src="js/client.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/fx.js"></script>
   <script src="js/portfolio.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-900" x-data="portfolio()" x-init="init()">
+<body class="text-slate-900" x-data="portfolio()" x-init="init()">
 
-  <!-- Demo banner -->
-  <div x-show="meta.mock_mode" x-cloak class="bg-indigo-700 text-white text-sm text-center py-1.5">
+  <div x-show="meta.mock_mode" x-cloak class="bg-indigo-600/90 text-white text-xs text-center py-1.5 tracking-wide">
     Demo mode: AI responses are cached
-    <span class="opacity-75" x-show="offline">· showing local sample data (backend not connected)</span>
+    <span class="opacity-75" x-show="offline">· local sample data (backend not connected)</span>
   </div>
 
-  <header class="bg-white border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center gap-6">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-md bg-indigo-700 text-white font-bold grid place-items-center">P</div>
+  <header class="glass-dark sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-6 py-3.5 flex items-center gap-6 text-white">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 grid place-items-center font-extrabold shadow-lg shadow-indigo-900/50">P</div>
         <div>
           <div class="font-semibold leading-tight">Pixel</div>
-          <div class="text-xs text-slate-500 leading-tight">Onboarding evidence assistant</div>
+          <div class="text-[11px] text-indigo-200/80 leading-tight">Onboarding evidence assistant</div>
         </div>
-      </div>
-      <nav class="text-sm flex gap-4">
-        <a href="index.html" class="font-semibold text-indigo-700">Portfolio</a>
+      </a>
+      <nav class="text-sm flex gap-1 ml-4">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg bg-white/10 font-medium">Portfolio</a>
       </nav>
-      <div class="ml-auto text-sm text-slate-500">
-        PMO Coordinator view · data as of <span class="font-medium text-slate-700" x-text="Ui.fmtDate(meta.reference_date)"></span>
-      </div>
+      <button @click="$dispatch('open-palette')" class="ml-auto hidden md:flex items-center gap-2 text-sm text-indigo-100/80 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-1.5">
+        <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 104.38 8.83l3.4 3.4a.75.75 0 101.06-1.06l-3.4-3.4A5.5 5.5 0 009 3.5zM5 9a4 4 0 118 0 4 4 0 01-8 0z" clip-rule="evenodd"/></svg>
+        Jump to case <kbd class="text-[10px] border border-white/20 rounded px-1">Ctrl K</kbd>
+      </button>
+      <div class="text-xs text-indigo-100/70">PMO Coordinator · data as of <span class="text-white font-medium" x-text="Ui.fmtDate(meta.reference_date)"></span></div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-6 py-6">
-    <div class="flex items-end justify-between mb-4">
-      <div>
-        <h1 class="text-2xl font-semibold">Onboarding portfolio</h1>
-        <p class="text-slate-500 text-sm">What the tracker says, compared with what the evidence says.</p>
-      </div>
-      <div class="text-sm text-slate-500" x-show="cases.length">
-        <span class="font-semibold text-slate-800" x-text="needAttention"></span> of
-        <span x-text="cases.length"></span> cases need attention
-      </div>
-    </div>
+  <main class="max-w-7xl mx-auto px-6 py-8 stage">
 
-    <!-- Counters (also act as filters) -->
+    <!-- Hero -->
+    <section class="mb-8 text-white" x-show="cases.length" x-cloak>
+      <div class="text-xs uppercase tracking-[.25em] text-indigo-300/80 title-in">When is a new hire ready?</div>
+      <h1 class="mt-3 text-4xl md:text-5xl font-extrabold leading-tight title-in" style="animation-delay:.15s">
+        The tracker looks fine for <span class="neon-text" x-text="trackerOk.length"></span> people.<br>
+        The evidence confirms <span class="neon-text" x-text="confirmed.length"></span>.
+      </h1>
+      <p class="mt-3 text-indigo-100/70 max-w-2xl title-in" style="animation-delay:.3s">
+        Every status below is rebuilt from emails, check-ins and tracker rows. Each claim has a receipt you can open.
+      </p>
+
+      <!-- distribution bar -->
+      <div class="mt-6 panel-dark p-4 enter3d" style="--i:2">
+        <div class="flex items-center justify-between text-xs text-indigo-100/70 mb-2">
+          <span>What the evidence says about the <span x-text="cases.length"></span> cases</span>
+          <span><span class="text-white font-semibold" x-text="needAttention"></span> need attention</span>
+        </div>
+        <div class="flex h-4 rounded-full overflow-hidden ring-1 ring-white/10 bg-white/5">
+          <template x-for="d in distribution" :key="d.status">
+            <div class="seg h-full cursor-pointer hover:opacity-80" :style="`flex-grow:${animate ? d.count : 0.001};background:${Ui.barColor(d.status)}`"
+              :title="`${d.status}: ${d.count}`" @click="statusFilter = (statusFilter === d.status ? null : d.status)"></div>
+          </template>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+          <template x-for="d in distribution" :key="d.status">
+            <button @click="statusFilter = (statusFilter === d.status ? null : d.status)" class="flex items-center gap-1.5"
+              :class="statusFilter && statusFilter !== d.status ? 'opacity-40' : 'text-indigo-50'">
+              <span class="w-2.5 h-2.5 rounded-full" :style="`background:${Ui.barColor(d.status)}`"></span>
+              <span x-text="d.status"></span> <b x-text="d.count"></b>
+            </button>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <!-- Counters (filters) -->
     <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
-      <button @click="filter = null"
-        :class="filter === null ? 'ring-2 ring-indigo-600' : ''"
-        class="bg-white border border-slate-200 rounded-lg p-3 text-left">
-        <div class="text-2xl font-semibold" x-text="cases.length"></div>
-        <div class="text-xs text-slate-500 uppercase tracking-wide">All cases</div>
+      <button @click="filter = null" style="--i:3" class="enter3d tilt panel p-4 text-left" :class="filter === null ? 'ring-2 ring-indigo-400' : ''">
+        <div class="text-3xl font-extrabold" x-effect="countUp($el, cases.length)">0</div>
+        <div class="text-[11px] text-slate-500 uppercase tracking-wider mt-1">All cases</div>
       </button>
-      <template x-for="t in flagTypes" :key="t">
-        <button @click="filter = (filter === t ? null : t)"
-          :class="filter === t ? 'ring-2 ring-indigo-600' : ''"
-          class="bg-white border border-slate-200 rounded-lg p-3 text-left">
-          <div class="text-2xl font-semibold" :class="Ui.isUrgent(t) && count(t) ? 'text-red-600' : ''" x-text="count(t)"></div>
-          <div class="text-xs uppercase tracking-wide flex items-center gap-1.5">
+      <template x-for="(t, i) in flagTypes" :key="t">
+        <button @click="filter = (filter === t ? null : t)" :style="`--i:${i + 4}`" class="enter3d tilt panel p-4 text-left"
+          :class="filter === t ? 'ring-2 ring-indigo-400' : ''">
+          <div class="text-3xl font-extrabold" :class="Ui.isUrgent(t) && count(t) ? 'text-red-600' : ''" x-effect="countUp($el, count(t))">0</div>
+          <div class="text-[11px] uppercase tracking-wider mt-1 flex items-center gap-1.5">
             <span class="inline-block w-2 h-2 rounded-full border" :class="Ui.flagClass(t)"></span>
             <span class="text-slate-500" x-text="t.toLowerCase()"></span>
           </div>
@@ -71,11 +97,62 @@
       </template>
     </div>
 
-    <!-- Error -->
-    <div x-show="error" x-cloak class="mb-4 p-3 rounded-md bg-red-50 text-red-700 text-sm" x-text="error"></div>
+    <!-- Toolbar -->
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <div class="relative">
+        <svg class="w-4 h-4 absolute left-3 top-2.5 text-indigo-200/70" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 104.38 8.83l3.4 3.4a.75.75 0 101.06-1.06l-3.4-3.4A5.5 5.5 0 009 3.5zM5 9a4 4 0 118 0 4 4 0 01-8 0z" clip-rule="evenodd"/></svg>
+        <input x-model="q" placeholder="Search name, project, case…" class="pl-9 pr-3 py-2 w-72 rounded-lg bg-white/10 border border-white/15 text-white placeholder-indigo-200/60 text-sm outline-none focus:ring-2 focus:ring-indigo-400">
+      </div>
+      <template x-if="filter || statusFilter || q">
+        <button @click="filter = null; statusFilter = null; q = ''" class="text-xs text-indigo-100 underline">Clear filters</button>
+      </template>
+      <div class="ml-auto flex rounded-lg bg-white/10 border border-white/15 p-0.5 text-sm text-indigo-100">
+        <button @click="view = 'cards'" class="px-3 py-1.5 rounded-md" :class="view === 'cards' ? 'bg-white text-slate-900 font-medium' : ''">Cards</button>
+        <button @click="view = 'table'" class="px-3 py-1.5 rounded-md" :class="view === 'table' ? 'bg-white text-slate-900 font-medium' : ''">Table</button>
+      </div>
+    </div>
 
-    <!-- Table -->
-    <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+    <div x-show="error" x-cloak class="mb-4 p-3 rounded-md bg-red-50 text-red-700 text-sm" x-text="error"></div>
+    <div x-show="loading" class="text-center text-indigo-100/70 py-16">Loading cases…</div>
+
+    <!-- CARDS VIEW -->
+    <div x-show="view === 'cards'" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <template x-for="(c, i) in visible" :key="c.case_id">
+        <a :href="`case.html?id=${c.case_id}`" class="enter3d tilt panel p-5 block" :style="`--i:${i + 8}`" data-tilt="7">
+          <div class="flex items-start gap-3">
+            <span class="w-11 h-11 rounded-full grid place-items-center text-sm font-bold ring-4" :class="Ui.avatarClass(c.evidence_status)" x-text="Ui.initials(c.employee)"></span>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold truncate" x-text="c.employee"></div>
+              <div class="text-xs text-slate-500"><span x-text="c.case_id"></span> · <span x-text="c.project || 'no project'"></span> · <span x-text="c.movement"></span></div>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-bold tabular-nums" :class="c.days_since_update > 7 ? 'text-orange-600' : 'text-slate-700'" x-text="c.days_since_update"></div>
+              <div class="text-[10px] text-slate-400 -mt-1">days</div>
+            </div>
+          </div>
+          <div class="mt-4 flex items-center gap-2 text-sm">
+            <span class="text-slate-400 line-through decoration-slate-300" x-show="c.tracker_status !== c.evidence_status" x-text="c.tracker_status"></span>
+            <span class="text-slate-400" x-show="c.tracker_status === c.evidence_status" x-text="c.tracker_status"></span>
+            <svg class="w-4 h-4 text-slate-300" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.64l-3.22-3.22a.75.75 0 111.06-1.06l4.5 4.5a.75.75 0 010 1.06l-4.5 4.5a.75.75 0 11-1.06-1.06l3.22-3.22H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+            <span class="px-2.5 py-1 rounded-md text-xs font-semibold" :class="Ui.statusClass(c.evidence_status) + ' ' + glow(c.evidence_status)" x-text="c.evidence_status"></span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-1">
+            <template x-for="g in Ui.groupFlags(c.flags)" :key="g.type">
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border" :class="Ui.flagClass(g.type)" :title="g.reasons.join('\n')">
+                <span x-text="g.type"></span><span x-show="g.reasons.length > 1" x-text="' ×' + g.reasons.length"></span>
+              </span>
+            </template>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center text-xs text-slate-500">
+            <span>Confidence <b :class="Ui.confidenceClass(c.confidence)" x-text="c.confidence"></b></span>
+            <span class="ml-auto"><b class="text-slate-700" x-text="c.open_actions"></b> <span x-text="c.open_actions === 1 ? 'open action' : 'open actions'"></span></span>
+          </div>
+        </a>
+      </template>
+    </div>
+
+    <!-- TABLE VIEW -->
+    <div x-show="view === 'table'" x-cloak class="panel overflow-hidden enter3d">
       <table class="w-full text-sm">
         <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
           <tr>
@@ -90,17 +167,16 @@
           </tr>
         </thead>
         <tbody>
-          <tr x-show="loading"><td colspan="8" class="px-4 py-10 text-center text-slate-400">Loading cases…</td></tr>
           <template x-for="c in visible" :key="c.case_id">
-            <tr class="border-t border-slate-100 hover:bg-indigo-50/40 cursor-pointer" @click="open(c.case_id)">
+            <tr class="border-t border-slate-100 hover:bg-indigo-50/60 cursor-pointer" @click="open(c.case_id)">
               <td class="px-4 py-3">
-                <div class="font-medium" x-text="c.employee"></div>
-                <div class="text-xs text-slate-400"><span x-text="c.case_id"></span> · <span x-text="c.movement"></span></div>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-full grid place-items-center text-[11px] font-bold ring-2" :class="Ui.avatarClass(c.evidence_status)" x-text="Ui.initials(c.employee)"></span>
+                  <div><div class="font-medium" x-text="c.employee"></div>
+                  <div class="text-xs text-slate-400"><span x-text="c.case_id"></span> · <span x-text="c.movement"></span></div></div>
+                </div>
               </td>
-              <td class="px-4 py-3">
-                <span x-show="c.project" x-text="c.project"></span>
-                <span x-show="!c.project" class="text-slate-400 italic">not assigned</span>
-              </td>
+              <td class="px-4 py-3"><span x-show="c.project" x-text="c.project"></span><span x-show="!c.project" class="text-slate-400 italic">not assigned</span></td>
               <td class="px-4 py-3 text-slate-600 whitespace-nowrap" x-text="Ui.fmtDate(c.start_date)"></td>
               <td class="px-4 py-3 text-slate-400" x-text="c.tracker_status"></td>
               <td class="px-4 py-3">
@@ -110,9 +186,7 @@
               <td class="px-4 py-3">
                 <div class="flex flex-wrap gap-1">
                   <template x-for="g in Ui.groupFlags(c.flags)" :key="g.type">
-                    <a :href="`case.html?id=${c.case_id}&src=${g.source_ids[0] || ''}`" @click.stop
-                       class="text-[11px] font-semibold px-1.5 py-0.5 rounded border"
-                       :class="Ui.flagClass(g.type)" :title="g.reasons.join('\n')">
+                    <a :href="`case.html?id=${c.case_id}&src=${g.source_ids[0] || ''}`" @click.stop class="text-[11px] font-semibold px-1.5 py-0.5 rounded border" :class="Ui.flagClass(g.type)" :title="g.reasons.join('\n')">
                       <span x-text="g.type"></span><span x-show="g.reasons.length > 1" x-text="' ×' + g.reasons.length"></span>
                     </a>
                   </template>
@@ -122,15 +196,43 @@
               <td class="px-4 py-3 text-right tabular-nums" x-text="c.open_actions"></td>
             </tr>
           </template>
-          <tr x-show="!loading && !visible.length" x-cloak><td colspan="8" class="px-4 py-10 text-center text-slate-400">No cases with this flag.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <p class="text-xs text-slate-400 mt-3">
-      Hover a flag to see the reason. Click a flag to open the case at its source. Sorted most urgent first.
-      Grey "Can't judge yet" means the evidence is not enough to decide, not that something is wrong.
+    <div x-show="!loading && !visible.length" x-cloak class="text-center text-indigo-100/70 py-12">No cases match these filters.</div>
+
+    <p class="text-xs text-indigo-100/50 mt-5">
+      Hover a flag for its reason. Grey "Can't judge yet" means the evidence is not enough to decide, not that something is wrong.
+      Press Ctrl+K to jump to any case.
     </p>
   </main>
+  <!-- Command palette: Ctrl+K -->
+  <div x-data="palette()" @keydown.window="key($event)" @open-palette.window="toggle()">
+    <div x-show="open" x-cloak x-transition.opacity class="fixed inset-0 z-[60] bg-slate-900/40 backdrop-blur-sm flex items-start justify-center pt-[12vh]" @click.self="open = false">
+      <div class="w-full max-w-xl bg-white rounded-xl shadow-2xl ring-1 ring-slate-200 overflow-hidden" x-transition>
+        <div class="flex items-center gap-3 px-4 border-b border-slate-100">
+          <svg class="w-5 h-5 text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 104.38 8.83l3.4 3.4a.75.75 0 101.06-1.06l-3.4-3.4A5.5 5.5 0 009 3.5zM5 9a4 4 0 118 0 4 4 0 01-8 0z" clip-rule="evenodd"/></svg>
+          <input x-ref="pin" x-model="q" @input="idx = 0" @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go(results[idx])"
+            class="flex-1 py-4 outline-none text-base" placeholder="Jump to a person, case, project or flag…">
+          <kbd class="text-[10px] text-slate-400 border border-slate-200 rounded px-1.5 py-0.5">ESC</kbd>
+        </div>
+        <ul class="max-h-80 overflow-y-auto py-2">
+          <template x-for="(c, i) in results" :key="c.case_id">
+            <li @click="go(c)" @mouseenter="idx = i" class="px-4 py-2.5 flex items-center gap-3 cursor-pointer" :class="i === idx ? 'bg-indigo-50' : ''">
+              <span class="w-8 h-8 rounded-full grid place-items-center text-xs font-bold ring-2" :class="Ui.avatarClass(c.evidence_status)" x-text="Ui.initials(c.employee)"></span>
+              <div class="flex-1">
+                <div class="text-sm font-medium" x-text="c.employee"></div>
+                <div class="text-xs text-slate-500"><span x-text="c.case_id"></span> · <span x-text="c.project || 'no project'"></span></div>
+              </div>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
+            </li>
+          </template>
+          <li x-show="!results.length" class="px-4 py-6 text-center text-sm text-slate-400">No match</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
