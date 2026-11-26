@@ -20,6 +20,13 @@ uvicorn app.main:app --reload
 
 Open http://localhost:8000 for the UI and http://localhost:8000/docs for the API.
 
+## AI answers and offline mode
+
+`data/llm_cache/` holds saved LLM answers, so the app runs without a key or network (`LLM_PROVIDER=mock`).
+The first version was seeded by `scripts/seed_llm_cache.py` from hand-checked facts (marked `"_seeded": true`).
+Running once with `LLM_PROVIDER=gemini` and a key replaces them with real model output; commit the folder afterwards.
+If the live call fails during a demo, the saved answer is used automatically.
+
 ## Run the tests
 
 ```bash

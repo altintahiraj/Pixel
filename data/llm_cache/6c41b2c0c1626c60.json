@@ -1,0 +1,29 @@
+{
+  "_seeded": true,
+  "facts": [
+    {
+      "type": "kt_progress",
+      "subject": "Daily standard activities",
+      "value": "independent",
+      "quote": "I can complete the daily standard activities alone"
+    },
+    {
+      "type": "kt_progress",
+      "subject": "Exceptions and production changes",
+      "value": "supported",
+      "quote": "I still need help for exceptions and production changes."
+    },
+    {
+      "type": "access_state",
+      "subject": "All tools",
+      "value": "usable",
+      "quote": "All tools are available."
+    },
+    {
+      "type": "request_open",
+      "subject": "Final readiness review date",
+      "value": "missing",
+      "quote": "I have not yet received a date for the final readiness review."
+    }
+  ]
+}

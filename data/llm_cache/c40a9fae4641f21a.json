@@ -1,0 +1,17 @@
+{
+  "_seeded": true,
+  "facts": [
+    {
+      "type": "kt_progress",
+      "subject": "Shadowing",
+      "value": "started",
+      "quote": "Shadowing started;"
+    },
+    {
+      "type": "access_state",
+      "subject": "Project access",
+      "value": "expected",
+      "quote": "access expected next week."
+    }
+  ]
+}

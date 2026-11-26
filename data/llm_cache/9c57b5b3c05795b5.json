@@ -1,0 +1,11 @@
+{
+  "_seeded": true,
+  "facts": [
+    {
+      "type": "readiness_claim",
+      "subject": "Readiness (Line Manager)",
+      "value": "Closed / independent",
+      "quote": "The Line Manager considers onboarding closed."
+    }
+  ]
+}

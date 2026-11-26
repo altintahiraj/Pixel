@@ -1,0 +1,11 @@
+{
+  "_seeded": true,
+  "facts": [
+    {
+      "type": "doc_location",
+      "subject": "Atlas training guide and runbook",
+      "value": "/Team/Operations/Onboarding",
+      "quote": "Training guide and runbook are available in /Team/Operations/Onboarding."
+    }
+  ]
+}

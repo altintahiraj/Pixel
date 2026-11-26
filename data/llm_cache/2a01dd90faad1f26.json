@@ -1,0 +1,23 @@
+{
+  "_seeded": true,
+  "facts": [
+    {
+      "type": "access_state",
+      "subject": "Nova VPN",
+      "value": "usable",
+      "quote": "Nova VPN is active."
+    },
+    {
+      "type": "access_state",
+      "subject": "Orion Portal",
+      "value": "requested",
+      "quote": "Orion Portal is still awaiting application-owner approval."
+    },
+    {
+      "type": "access_state",
+      "subject": "Helix Service Desk",
+      "value": "requested",
+      "quote": "Helix Service Desk has not yet been provisioned."
+    }
+  ]
+}

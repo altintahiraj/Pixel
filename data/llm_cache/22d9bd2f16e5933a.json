@@ -1,0 +1,23 @@
+{
+  "_seeded": true,
+  "facts": [
+    {
+      "type": "readiness_claim",
+      "subject": "Readiness (Technical Lead)",
+      "value": "Ready with Support",
+      "quote": "The Technical Lead classifies her as Ready with Support."
+    },
+    {
+      "type": "kt_progress",
+      "subject": "Remaining KT",
+      "value": "2 complex scenarios open",
+      "quote": "Two complex scenarios still need to be covered."
+    },
+    {
+      "type": "kt_progress",
+      "subject": "Standard requests",
+      "value": "supported execution",
+      "quote": "can handle standard requests with occasional support"
+    }
+  ]
+}

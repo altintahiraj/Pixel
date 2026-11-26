@@ -80,12 +80,6 @@ def test_atlas_docs_reference_only():
 # ---------- agent tests ----------
 
 @needs_agents
-def test_extractor_rejects_invented_quote():
-    from app.agents.extractor import quote_is_valid
-    assert not quote_is_valid({"quote": "Helix is ready"}, "Helix Service Desk has not yet been provisioned.")
-
-
-@needs_agents
 def test_pipeline_matches_mock_for_all_cases():
     ...  # TODO: run app.pipeline.run_case on each case and compare status + flag types with mock_api.json
 
@@ -101,3 +95,51 @@ def test_validator_flags_match_expected(cid):
     assert {f["type"] for f in flags} == {f["type"] for f in expected["flags"]}
     assert len(checklist) == 11
     assert all(f["source_ids"] for f in flags), "every flag needs a receipt"
+
+
+# ---------- Evidence Extractor (AI): LLM replaced by a fake so tests never need the network ----------
+
+def _fake_llm(monkeypatch, facts):
+    from app import llm
+    monkeypatch.setattr(llm, "complete_json", lambda prompt: {"facts": facts})
+
+
+LEO_EV = {"evidence_id": "EV-002", "type": "email", "from_role": "Access Support", "to_role": "Project Manager",
+          "date": "2026-10-14", "subject": "Delayed account",
+          "text": "Nova VPN is active. Orion Portal is still awaiting application-owner approval. "
+                  "Helix Service Desk has not yet been provisioned."}
+
+
+def test_extractor_rejects_invented_quote(monkeypatch):
+    from app.agents.extractor import extract_with_report
+    _fake_llm(monkeypatch, [
+        {"type": "access_state", "subject": "Nova VPN", "value": "usable", "quote": "Nova VPN is active."},
+        {"type": "access_state", "subject": "Helix", "value": "usable", "quote": "Helix is ready to use."},
+    ])
+    r = extract_with_report(LEO_EV)
+    assert [f["subject"] for f in r["facts"]] == ["Nova VPN"]
+    assert r["rejected_facts"][0]["reason"] == "quote not found in source"
+
+
+def test_extractor_rejects_unknown_type_and_value(monkeypatch):
+    from app.agents.extractor import extract_with_report
+    _fake_llm(monkeypatch, [
+        {"type": "salary", "subject": "x", "value": "y", "quote": "Nova VPN is active."},
+        {"type": "access_state", "subject": "Nova VPN", "value": "great", "quote": "Nova VPN is active."},
+    ])
+    r = extract_with_report(LEO_EV)
+    assert r["facts"] == [] and len(r["rejected_facts"]) == 2
+
+
+def test_extractor_never_sends_tracker_rows(monkeypatch):
+    from app.agents.extractor import extract_with_report
+    _fake_llm(monkeypatch, [{"type": "blocker", "subject": "x", "value": "y", "quote": "x"}])
+    assert extract_with_report({"evidence_id": "TR-001", "type": "tracker", "text": "x"})["facts"] == []
+
+
+def test_extractor_cached_answers_work_offline(monkeypatch):
+    from app import data
+    from app.agents.extractor import extract
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    leo = [e for e in data.evidence_for("ONB-002") if e["evidence_id"] == "EV-002"][0]
+    assert {f["subject"] for f in extract(leo)} == {"Nova VPN", "Orion Portal", "Helix Service Desk"}

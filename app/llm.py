@@ -28,13 +28,18 @@ def complete_json(prompt: str, schema_hint: str = "") -> dict:
 
     if provider == "gemini":
         from google import genai  # imported lazily so mock mode needs no key
-        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-        resp = client.models.generate_content(
-            model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash"),
-            contents=prompt,
-            config={"response_mime_type": "application/json", "temperature": 0},
-        )
-        result = json.loads(resp.text)
+        try:
+            client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+            resp = client.models.generate_content(
+                model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+                contents=prompt,
+                config={"response_mime_type": "application/json", "temperature": 0},
+            )
+            result = json.loads(resp.text)
+        except Exception:
+            if cached.exists():  # network or quota problem during the demo: fall back to the saved answer
+                return json.loads(cached.read_text())
+            raise
     elif provider == "groq":
         raise NotImplementedError("TODO: Groq backup provider")
     else:

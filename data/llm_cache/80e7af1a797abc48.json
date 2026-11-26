@@ -1,0 +1,17 @@
+{
+  "_seeded": true,
+  "facts": [
+    {
+      "type": "access_state",
+      "subject": "Orion Portal",
+      "value": "usable",
+      "quote": "Orion Portal access approved. Leo logged in successfully today."
+    },
+    {
+      "type": "access_state",
+      "subject": "Helix Service Desk",
+      "value": "requested",
+      "quote": "Helix still pending, ticket HX-221."
+    }
+  ]
+}
