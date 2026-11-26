@@ -55,7 +55,8 @@ function portfolio() {
       this.loading = true;
       this.error = '';
       try {
-        this.cases = await PixelClient.getCases(this.asOf);
+        // The default as-of (no parameter) lets the backend use the latest evidence date when it is newer.
+        this.cases = await PixelClient.getCases(this.asOf !== this.meta.reference_date ? this.asOf : undefined);
       } catch (e) {
         this.error = 'Could not load people: ' + e.message;
       } finally {
@@ -76,7 +77,8 @@ function portfolio() {
       const order = ['ahead', 'on_track', 'slightly', 'clearly', 'cant_tell'];
       return order.map((k) => ({ key: k, label: Ui.PACE[k].label, count: this.cases.filter((c) => Ui.paceKey(c) === k).length }));
     },
-    get usesPlaceholder() { return this.cases.some((c) => (c.placeholder_fields || []).length); },
+    // Offline sample data (no backend) has no forecast: those columns say "Not available".
+    get noForecast() { return this.cases.length > 0 && !this.cases.some((c) => c.forecast_available); },
 
     options(field, emptyLabel) {
       const vals = [...new Set(this.cases.map((c) => c[field] || NONE))];

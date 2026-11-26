@@ -49,15 +49,16 @@
           <span x-text="topLine"></span>
         </p>
         <div class="btn-row muted small">
-          <span class="progress" :aria-label="`${c.progress.reached} of ${c.progress.total} milestones reached`">
+          <span class="progress" x-show="c.progress" :aria-label="c.progress ? `${c.progress.reached} of ${c.progress.total} milestones reached` : ''">
             <span class="bar large" aria-hidden="true"><span :style="`width:${pct}%`"></span></span>
-            <span><span x-text="`${c.progress.reached} of ${c.progress.total}`"></span> milestones reached</span>
+            <span><span x-text="c.progress ? `${c.progress.reached} of ${c.progress.total}` : ''"></span> milestones reached</span>
           </span>
+          <span x-show="!c.progress">Milestones: not available</span>
           <span>
             <label for="asof" class="sr-only">As of</label>
             As of <span x-text="Ui.fmtDate(asOf)"></span> <input id="asof" type="date" x-model="asOf" @change="changeAsOf()" aria-describedby="asof-hint">
             <span id="asof-hint" class="sr-only">Change the date to see the forecast as of another day</span>
-            <span x-show="c.as_of && c.as_of !== asOf" x-text="`(latest evidence: ${Ui.fmtDate(c.as_of)})`"></span>
+            <span x-show="c.as_of && c.as_of !== asOf" x-text="`(forecast as of ${Ui.fmtDate(c.as_of)}, the latest evidence)`"></span>
           </span>
         </div>
 
@@ -72,113 +73,179 @@
           <div class="target-row">
             <div>
               <div class="muted small">Target readiness date</div>
-              <div class="value" x-text="Ui.fmtDate(c.target_date) || 'Not set'"></div>
+              <div class="value" x-text="Ui.fmtDate(c.target_date) || 'Not available'"></div>
               <div class="small muted">
                 <span x-text="targetSourceText"></span>
-                <span x-show="c.target_adjusted_locally" class="local-label">saved in this browser only (prototype)</span>
+                <template x-for="sid in uniqIds(c.target_source_ids)" :key="sid">
+                  <button type="button" class="btn-link src-link" @click="openSource(sid)" :aria-label="'Open source: ' + evLabel(sid)" x-text="'Source ' + sid"></button>
+                </template>
               </div>
             </div>
             <div>
               <div class="muted small">Projected ready</div>
-              <div class="value" x-text="Ui.fmtDate(c.projected_ready_date) || &quot;Can't tell&quot;"></div>
-              <div class="small muted" x-show="!c.projected_ready_date">not enough evidence to project</div>
+              <div class="value" x-text="Ui.fmtDate(c.projected_ready_date) || (hasForecast ? &quot;Can't tell&quot; : 'Not available')"></div>
+              <div class="small muted" x-show="hasForecast && !c.projected_ready_date">not enough evidence to project</div>
             </div>
             <div style="margin-left:auto">
-              <button type="button" class="btn" @click="openAdjust(null)" x-show="!adj.open" :aria-expanded="adj.open">Adjust target date</button>
+              <button type="button" class="btn" @click="openAdjust(null)" x-show="!adj.open && hasForecast" :aria-expanded="adj.open">Adjust target date</button>
             </div>
           </div>
 
           <div class="box box-note" x-show="c.suggested_adjustment && !adj.open" x-cloak>
             <p style="margin:0 0 8px">
               <b>Suggestion (not applied):</b>
-              move the target to <b x-text="c.suggested_adjustment ? Ui.fmtDate(c.suggested_adjustment.date) : ''"></b>.
+              move the target to <b x-text="c.suggested_adjustment ? Ui.fmtDate(c.suggested_adjustment.new_date) : ''"></b>.
               <span x-text="c.suggested_adjustment ? c.suggested_adjustment.reason : ''"></span>
             </p>
-            <p class="small muted" style="margin:0 0 10px">Pixel never changes the target. Only you can, with a reason.</p>
+            <p class="small muted" style="margin:0 0 10px">Pixel never changes the target. Only you can, with a reason. "Use this date" fills in the form; nothing is saved until you add a reason and save.</p>
             <button type="button" class="btn" @click="openAdjust(c.suggested_adjustment)">Use this date</button>
           </div>
 
           <form x-show="adj.open" x-cloak class="box" @submit.prevent="submitAdjust()" aria-labelledby="adj-h">
             <h3 id="adj-h">Adjust target date</h3>
-            <p class="small muted" x-show="adj.fromSuggestion">Date taken from the suggestion. Add your own reason.</p>
+            <p class="small muted" x-show="adj.fromSuggestion">Date taken from the suggestion. Add your own reason, then save.</p>
             <div class="field">
               <label for="adj-date">New target date <span class="hint" x-text="Ui.fmtDate(adj.date)"></span></label>
               <input id="adj-date" type="date" x-model="adj.date" required>
             </div>
             <div class="field">
               <label for="adj-reason">Reason <span class="hint">(required, kept in the history)</span></label>
-              <textarea id="adj-reason" x-model="adj.reason" required placeholder="Why does the target change?"></textarea>
+              <textarea id="adj-reason" x-model="adj.reason" placeholder="Why does the target change?"></textarea>
             </div>
             <div class="error" role="alert" x-show="adj.error" x-text="adj.error"></div>
             <div class="btn-row">
-              <button type="submit" class="btn btn-primary" :disabled="!adjReady || busy">Save new target</button>
+              <button type="submit" class="btn btn-primary" id="adj-submit" :disabled="busy || !adj.date">Save new target</button>
               <button type="button" class="btn" @click="adj.open = false">Cancel</button>
-              <span class="small muted" x-show="!adjReady">Enter a date and a reason to save.</span>
+              <span class="small muted">A reason is required; the change and the reason are kept in the history.</span>
+            </div>
+          </form>
+        </section>
+
+        <!-- Readiness and technical-owner validation -->
+        <section class="box" aria-labelledby="ready-h" id="readiness">
+          <h2 id="ready-h" style="margin-top:0">Readiness</h2>
+          <template x-if="validated">
+            <div>
+              <p style="margin:0" id="validated-line">
+                <span class="badge badge-plain">Validated</span>
+                <b x-text="validated.level"></b><span x-text="`, by the ${validated.by || 'technical owner'}, ${Ui.fmtDate(validated.date)}`"></span>
+                <button type="button" class="btn-link src-link" @click="openSource(validated.source_id, [validated.quote])" :aria-label="'Open source: ' + evLabel(validated.source_id)" x-text="'Source ' + validated.source_id"></button>
+              </p>
+              <p class="small" style="margin:6px 0 0" x-show="validated.quote">
+                <span class="muted">Quote:</span> <q x-text="validated.quote"></q>
+              </p>
+              <p class="small" style="margin:6px 0 0" x-show="validated.note">
+                <span class="muted">Note:</span> <span x-text="validated.note"></span>
+              </p>
+              <p class="small muted" style="margin:6px 0 0" x-show="validated.recorded_at" x-text="`Recorded ${Ui.fmtDateTime(validated.recorded_at)}.`"></p>
+            </div>
+          </template>
+          <template x-if="!validated && readiness">
+            <div>
+              <p style="margin:0" id="suggested-line">
+                Suggested: <b x-text="readiness.suggested_level"></b> <span class="muted">(pending technical-owner validation)</span>
+                <template x-for="sid in uniqIds(readiness.source_ids)" :key="sid">
+                  <button type="button" class="btn-link src-link" @click="openSource(sid)" :aria-label="'Open source: ' + evLabel(sid)" x-text="'Source ' + sid"></button>
+                </template>
+              </p>
+              <p class="small muted" style="margin:6px 0 0">
+                <span x-text="readiness.basis"></span>
+                <span x-show="readiness.authority" x-text="`Based on: ${readiness.authority}${readiness.self_reported ? ' (self-reported)' : ''}.`"></span>
+              </p>
+            </div>
+          </template>
+          <p style="margin:0" x-show="!validated && !readiness" class="muted">No readiness suggestion yet: no readiness claim or execution evidence to base one on.</p>
+
+          <div class="btn-row" style="margin-top:12px" x-show="!val.open">
+            <button type="button" class="btn" id="val-open" @click="openValidation()" :disabled="!!valUnavailable" :aria-expanded="val.open"
+              :aria-describedby="valUnavailable ? 'val-unavailable' : null">Record technical-owner validation</button>
+            <span class="small muted" id="val-unavailable" x-show="valUnavailable" x-text="valUnavailable"></span>
+          </div>
+
+          <form class="box" x-show="val.open" x-cloak @submit.prevent="submitValidation()" aria-labelledby="val-h" style="margin-bottom:0">
+            <h3 id="val-h">Record technical-owner validation</h3>
+            <p class="small muted">Only a message from the Technical Lead or Technical Manager in this person's evidence can be the receipt.</p>
+            <div class="btn-row">
+              <div class="field">
+                <label for="val-level">Level</label>
+                <select id="val-level" x-model="val.level" required>
+                  <option value="">Choose a level</option>
+                  <template x-for="l in levels" :key="l"><option :value="l" x-text="l"></option></template>
+                </select>
+              </div>
+              <div class="field">
+                <label for="val-source">Source <span class="hint">(required)</span></label>
+                <select id="val-source" x-model="val.source_id" required>
+                  <option value="">Choose the message</option>
+                  <template x-for="e in techEvidence" :key="e.evidence_id"><option :value="e.evidence_id" x-text="techOptionLabel(e)"></option></template>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="val-note">Note <span class="hint">(optional)</span></label>
+              <textarea id="val-note" x-model="val.note" rows="2"></textarea>
+            </div>
+            <div class="error" role="alert" x-show="val.error" x-text="val.error"></div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-primary" id="val-submit" :disabled="busy || !valReady">Record validation</button>
+              <button type="button" class="btn" @click="val.open = false">Cancel</button>
+              <span class="small muted" x-show="!valReady">Choose a level and a source to record.</span>
             </div>
           </form>
         </section>
 
         <!-- Why -->
         <h2 id="why-h">Why</h2>
-        <ul class="why-list" aria-labelledby="why-h">
-          <template x-for="(w, i) in (c.why || [])" :key="i">
+        <ul class="why-list" aria-labelledby="why-h" x-show="(c.reasons || []).length">
+          <template x-for="(r, i) in (c.reasons || [])" :key="i">
             <li>
               <span>
-                <span x-show="whyFlag(w)" class="flag-word" :class="isUrgent(whyFlag(w)) ? 'urgent' : ''" x-text="whyFlag(w)"></span>
-                <span x-text="whyText(w)"></span>
+                <span x-show="r.type" class="flag-word" :class="isUrgent(r.type) ? 'urgent' : ''" x-text="r.type"></span>
+                <span x-text="r.text"></span>
               </span>
               <span class="sources">
-                <template x-for="sid in whyIds(w)" :key="sid">
-                  <button type="button" class="btn-link src-link" @click="openSource(sid, [w.quote])" :aria-label="'Open source: ' + evLabel(sid)" :title="evLabel(sid)" x-text="'Source ' + sid"></button>
+                <template x-for="sid in uniqIds(r.source_ids)" :key="sid">
+                  <button type="button" class="btn-link src-link" @click="openSource(sid, reasonQuotes(r))" :aria-label="'Open source: ' + evLabel(sid)" :title="evLabel(sid)" x-text="'Source ' + sid"></button>
                 </template>
-                <span x-show="!whyIds(w).length" class="faint">No source</span>
+                <span x-show="!uniqIds(r.source_ids).length" class="faint">No source</span>
               </span>
             </li>
           </template>
         </ul>
-        <p class="empty" x-show="!(c.why || []).length">No reasons recorded.</p>
+        <p class="empty" x-show="hasForecast && !(c.reasons || []).length">No reasons recorded.</p>
+        <p class="empty" x-show="!hasForecast">Not available with the offline sample data.</p>
 
         <!-- Milestones -->
         <h2 id="ms-h">Milestones</h2>
-        <table aria-labelledby="ms-h">
+        <table aria-labelledby="ms-h" x-show="(c.milestones || []).length" id="milestones">
           <thead>
             <tr>
               <th scope="col">Milestone</th>
               <th scope="col" class="num">Expected</th>
-              <th scope="col" class="num">Reached</th>
+              <th scope="col">Status</th>
               <th scope="col">Evidence</th>
             </tr>
           </thead>
           <tbody>
-            <template x-for="m in c.milestones" :key="m.milestone_id">
-              <tr>
-                <td><span x-text="m.milestone_id"></span> <span x-text="m.name"></span></td>
+            <template x-for="m in (c.milestones || [])" :key="m.id">
+              <tr :data-ms="m.id">
+                <td><span x-text="m.id"></span> <span x-text="m.name"></span></td>
                 <td class="num" x-text="Ui.fmtDate(m.expected_date) || '-'"></td>
-                <td class="num">
-                  <span x-show="m.reached_date && m.source_ids.length" x-text="Ui.fmtDate(m.reached_date)"></span>
-                  <span x-show="!(m.reached_date && m.source_ids.length)" class="faint">Not reached</span>
-                  <div class="row-sub" x-show="m.implied_by && m.reached_date" x-text="'implied by ' + m.implied_by"></div>
-                </td>
+                <td><span :class="m.status === 'reached' ? '' : 'faint'" x-text="msStatus(m)"></span></td>
                 <td>
-                  <template x-if="m.reached_date && m.source_ids.length">
-                    <span>
-                      <template x-for="sid in uniqIds(m.source_ids)" :key="sid">
-                        <button type="button" class="btn-link src-link" @click="openSource(sid, milestoneQuotes(m))" :aria-label="'Open evidence: ' + evLabel(sid)" x-text="evLabel(sid)"></button>
-                      </template>
-                    </span>
+                  <template x-for="sid in (m.status === 'reached' ? uniqIds(m.source_ids) : [])" :key="sid">
+                    <button type="button" class="btn-link src-link" @click="openSource(sid, [m.quote])" :aria-label="'Open evidence: ' + evLabel(sid)" x-text="evLabel(sid)"></button>
                   </template>
-                  <span x-show="!(m.reached_date && m.source_ids.length)" class="faint">No evidence</span>
+                  <span x-show="m.status !== 'reached'" class="faint">-</span>
                 </td>
               </tr>
             </template>
           </tbody>
         </table>
-        <p class="small muted" style="margin-top:8px">
-          A milestone counts only with a receipt: a source and its exact quote. "Ready" comes only from the Technical Lead or Technical Manager.
-        </p>
-        <p class="notice notice-warn small" x-show="usesPlaceholder">
-          Pace, milestones, target and projection are computed in this browser from the evidence until the Progress Forecaster
-          is available (default plan: start date plus 40 working days).
+        <p class="empty" x-show="!hasForecast">Not available with the offline sample data.</p>
+        <p class="small muted" style="margin-top:8px" x-show="hasForecast">
+          A milestone counts only with a receipt: a source and its exact quote. The last one is reached only when a
+          Technical Lead or Technical Manager validation is recorded. Self-reported progress cannot make the pace "ahead".
         </p>
 
         <!-- Tabs -->
@@ -260,7 +327,6 @@
                 <h3 style="margin:0" x-text="a.action"></h3>
                 <span class="state" :class="'state-' + a.state">
                   <span x-text="{ proposed: 'Proposed', approved: 'Approved', rejected: 'Rejected' }[a.state] || a.state"></span>
-                  <span x-show="a.decided_locally" class="local-label">saved in this browser only (prototype)</span>
                 </span>
               </div>
               <div class="card-meta">
@@ -320,10 +386,9 @@
                   <td x-text="h.actor"></td>
                   <td>
                     <span x-text="eventLabel(h.event)"></span>
-                    <span x-show="h.local" class="local-label">saved in this browser only (prototype)</span>
                   </td>
                   <td>
-                    <span x-text="h.detail"></span>
+                    <span x-text="detailText(h.detail)"></span>
                     <template x-for="sid in uniqIds(h.source_ids)" :key="sid">
                       <button type="button" class="btn-link src-link small" @click="openSource(sid)" x-text="'Source ' + sid"></button>
                     </template>
@@ -332,7 +397,7 @@
               </template>
             </tbody>
           </table>
-          <p class="empty" x-show="!history.length">No history yet. Target changes, decisions on follow-ups and new evidence will appear here.</p>
+          <p class="empty" x-show="!history.length">No history yet. Target changes, validations, decisions on follow-ups and new evidence will appear here.</p>
         </section>
 
         <!-- Agent trace (only when the backend sends one) -->
