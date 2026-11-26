@@ -143,3 +143,28 @@ def test_extractor_cached_answers_work_offline(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "mock")
     leo = [e for e in data.evidence_for("ONB-002") if e["evidence_id"] == "EV-002"][0]
     assert {f["subject"] for f in extract(leo)} == {"Nova VPN", "Orion Portal", "Helix Service Desk"}
+
+
+def test_demo_email_makes_orion_usable_and_leaves_only_helix_blocked(monkeypatch):
+    """CLAUDE.md demo: only the latest access_state per system counts; older ones raise no flags."""
+    from app import data
+    from app.agents.extractor import extract
+    from app.agents.validator import current_facts, validate
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    cid = "ONB-002"
+    demo = data.new_evidence(cid, "Orion Portal access approved. Leo logged in successfully today. "
+                                  "Helix still pending, ticket HX-221.", "Access Support", "2026-10-15")
+    ev = data.evidence_for(cid) + [demo]
+    facts = [f for e in ev if e["type"] != "tracker" for f in extract(e)]
+    assert any(f["source_id"] == demo["evidence_id"] for f in facts), "demo email must be extracted"
+
+    access = {f["subject"]: f["value"] for f in current_facts(facts, ev) if f["type"] == "access_state"}
+    assert access["Orion Portal"] == "usable"
+    assert access["Nova VPN"] == "usable"
+
+    flags, _ = validate(data.tracker()[cid], ev, facts, data.rules())
+    blocked = [f for f in flags if f["type"] == "BLOCKED"]
+    assert len(blocked) == 1 and blocked[0]["reason"].startswith("Helix Service Desk")
+    assert blocked[0]["source_ids"] == [demo["evidence_id"]]
+    assert not any("Orion" in f["reason"] for f in flags)
+    assert len(facts) > len(current_facts(facts, ev)), "older facts are kept as history, not deleted"
