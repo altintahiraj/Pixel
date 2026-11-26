@@ -71,15 +71,18 @@ def _access(facts: list[dict], evidence: list[dict], rules: dict) -> list[dict]:
     requests = [f for f in facts if f["type"] == "request_open"]
     every = [f for f in facts if f["type"] == "access_state"]
     markers = rules["planner"]["blocked_owner_unknown_markers"]
+    follow = validator.access_followups(facts, evidence, rules)
     out = []
     for f in [f for f in validator.current_facts(facts, evidence) if f["type"] == "access_state"]:
         req = next((r for r in requests if f["subject"] in text.get(r["source_id"], "")), None)
         owner = role.get(f["source_id"])
         if owner in rules["forecast"]["self_reported_roles"] or any(m in f["quote"].lower() for m in markers):
             owner = None
+        named = follow.get(f["subject"], {})
+        owner = named.get("owner") or owner                  # V4: an owner named in the evidence wins
         ids = [r["source_id"] for r in ([req] if req else [])] + [g["source_id"] for g in every if g["subject"] == f["subject"]]
         out.append(dict(system=f["subject"], state=f["value"], requested_date=req["date"] if req else None,
-                        owner=owner, next_follow_up=None, source_ids=list(dict.fromkeys(ids))))
+                        owner=owner, next_follow_up=named.get("next_follow_up"), source_ids=list(dict.fromkeys(ids))))
     return out
 
 

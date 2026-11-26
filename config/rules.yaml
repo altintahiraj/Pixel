@@ -93,6 +93,16 @@ planner:
   # Otherwise the owner is the role that reported the delay (e.g. Access Support).
   blocked_owner_unknown_markers: [approval]
 
+# V4: an owner or a next follow-up date for a delayed account, as written in the message that reports the delay
+# (first the sentences that name the system, then the whole message). Rules only; case-sensitive on purpose
+# ("application-owner approval" names no owner). Dates: "17 Oct 2026" or "2026-10-17".
+access_follow_up:
+  owner_patterns:
+    - '(?:\bOwner|\bowner|\bOwned by|\bowned by|\bAssigned to|\bassigned to)\s*:?\s*(?P<owner>[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,2})'
+    - '(?P<owner>[A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+){0,2}) (?:will follow up|is following up|owns (?:this|it|the request))'
+  follow_up_patterns:
+    - '(?:[Ff]ollow[- ]up|[Nn]ext check|[Cc]hase)[^.]*?\b(?:on|by)\s+(?P<date>\d{1,2} [A-Z][a-z]{2,8} \d{4}|\d{4}-\d{2}-\d{2})'
+
 # Progress Forecaster (agents.yaml "forecaster", rules F1-F8). Assumptions to confirm with the Business Owner.
 forecast:
   default_plan_working_days: 60       # start date -> expected readiness when no date is recorded (New Hire)

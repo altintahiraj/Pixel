@@ -7,7 +7,8 @@ Each rule below is one numbered check; the rule number appears in docs/AGENT_SPE
   V1 required field blank                              -> MISSING
   V2 no activity for more than stale_after_days         -> STALE
   V3 access requested/approved but not usable           -> BLOCKED (per system)
-  V4 blocked access with no owner / follow-up recorded  -> MISSING
+  V4 blocked access whose message names no owner and no next follow-up date -> MISSING (per system;
+     owner and date are read from the message with the rules.yaml access_follow_up patterns)
   V5 access mentioned but state unconfirmed             -> MISSING
   V6 request with no reply                              -> UNANSWERED
   V7 open item the employee or PMO is waiting for       -> MISSING
@@ -21,7 +22,8 @@ Before any check, only the most recent access_state per system and request_open 
 count (see current_facts); older ones are history and raise no flags.
 """
 from app.data import case_suffix
-from datetime import date, timedelta
+import re
+from datetime import date, datetime, timedelta
 
 
 def _d(s: str) -> date:
@@ -59,6 +61,39 @@ def current_facts(facts: list[dict], evidence: list[dict]) -> list[dict]:
             latest[key] = (rank, i)
     keep = {i for _, i in latest.values()}
     return [f for i, f in enumerate(facts) if f["type"] not in LATEST_ONLY or i in keep]
+
+
+def _iso_date(text: str) -> str | None:
+    for fmt in ("%Y-%m-%d", "%d %b %Y", "%d %B %Y"):
+        try:
+            return datetime.strptime(text, fmt).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
+def access_followups(facts: list[dict], evidence: list[dict], rules: dict) -> dict[str, dict]:
+    """V4 helper (rules only): for each system whose latest access state is not usable, the owner and the next
+    follow-up date written in the message that reports it. {system: {owner, next_follow_up, source_id}}."""
+    cfg = rules.get("access_follow_up") or {}
+    owners = [re.compile(p) for p in cfg.get("owner_patterns", [])]
+    dates = [re.compile(p) for p in cfg.get("follow_up_patterns", [])]
+    text = {e["evidence_id"]: e.get("text", "") for e in evidence}
+    systems = {f["subject"] for f in facts if f["type"] == "access_state"}
+    out = {}
+    for f in current_facts(facts, evidence):
+        if f["type"] != "access_state" or f["value"] == rules["access_done_state"]:
+            continue
+        parts = re.split(r"(?<=[.!?])\s+", text.get(f["source_id"], ""))
+        own = " ".join(s for s in parts if f["subject"] in s)
+        generic = " ".join(s for s in parts if not any(name in s for name in systems))
+        owner = follow = None
+        for scope in (own, generic):      # the system's own sentences, then sentences that name no system
+            owner = owner or next((m.group("owner") for r in owners for m in [r.search(scope)] if m), None)
+            follow = follow or next((d for r in dates for m in [r.search(scope)] if m
+                                     for d in [_iso_date(m.group("date"))] if d), None)
+        out[f["subject"]] = dict(owner=owner, next_follow_up=follow, source_id=f["source_id"])
+    return out
 
 
 def validate(case: dict, evidence: list[dict], facts: list[dict], rules: dict) -> tuple[list[dict], list[dict]]:
@@ -104,9 +139,13 @@ def validate(case: dict, evidence: list[dict], facts: list[dict], rules: dict) -
             blocked_access.append(f)
         elif f["value"] not in ("usable", "requested", "approved"):
             add("MISSING", f"{f['subject']}: state '{f['value']}' never confirmed as usable", [f["source_id"]], rule="V5")
-    if blocked_access and not any(f.get("owner") for f in blocked_access):
-        add("MISSING", "No owner or next follow-up date recorded for the delayed accounts",
-            sorted({f["source_id"] for f in blocked_access}), rule="V4")
+    follow = access_followups(facts, evidence, rules)
+    unowned = [f for f in blocked_access if not (follow.get(f["subject"], {}).get("owner")
+                                                  or follow.get(f["subject"], {}).get("next_follow_up"))]
+    if unowned:
+        which = "the delayed accounts" if len(unowned) == len(blocked_access) else             ", ".join(dict.fromkeys(f["subject"] for f in unowned))
+        add("MISSING", f"No owner or next follow-up date recorded for {which}",
+            sorted({f["source_id"] for f in unowned}), rule="V4")
 
     # V6-V7 open requests
     for f in of("request_open"):
@@ -189,8 +228,9 @@ def build_checklist(case, evidence, facts, flags, blocked_access) -> list[dict]:
     docs = of("doc_location")
     item("docs_location", "Reusable KT documents or approved project-folder location recorded",
          "done" if docs else "unknown", src(docs), docs[0]["value"] if docs else "No location recorded")
-    open_blockers = [f for f in flags if f["type"] == "BLOCKED" or f["rule"] in ("V4", "V8")]
-    item("blockers_owned", "Open blockers assigned to an owner and followed to closure",
-         "missing" if open_blockers else "done", sorted({s for f in open_blockers for s in f["source_ids"]}),
-         "Blocker without owner" if open_blockers else "No open blockers")
+    unowned = [f for f in flags if f["rule"] in ("V4", "V8")]
+    blocked = [f for f in flags if f["type"] == "BLOCKED"]
+    state, note = ("missing", "Blocker without owner or follow-up date") if unowned else         (("blocked", "Owner or follow-up date recorded; not closed yet") if blocked else ("done", "No open blockers"))
+    item("blockers_owned", "Open blockers assigned to an owner and followed to closure", state,
+         sorted({s for f in unowned + blocked for s in f["source_ids"]}), note)
     return items
