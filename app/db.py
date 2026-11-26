@@ -13,6 +13,7 @@ Tables
   validations         technical-owner validations recorded by the user, with their source
   actions             proposed follow-ups with stable ids, and the user's decisions
   audit_log           who did what, when, with source ids
+  briefs              cached Progress Brief per case, regenerated when the person's evidence changes
 Project documents are never stored: only folder references (doc_location facts).
 """
 import json
@@ -75,6 +76,10 @@ CREATE TABLE IF NOT EXISTS audit_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT NOT NULL, at TEXT NOT NULL, actor TEXT NOT NULL,
   event TEXT NOT NULL, detail TEXT, source_ids TEXT);
 CREATE INDEX IF NOT EXISTS audit_case ON audit_log(case_id);
+
+CREATE TABLE IF NOT EXISTS briefs (
+  case_id TEXT PRIMARY KEY REFERENCES cases(case_id) ON DELETE CASCADE, evidence_sig TEXT NOT NULL,
+  payload TEXT NOT NULL, created_at TEXT NOT NULL);
 """
 
 CASE_COLS = ("case_id", "employee", "start_date", "movement", "project", "manager", "role",
@@ -237,6 +242,16 @@ def save_milestones(conn, case_id: str, milestones: list[dict], as_of: str) -> N
         "source_ids, quote, self_reported, as_of, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         [(case_id, m["id"], m["name"], m["expected_date"], m["reached_date"], m["status"], json.dumps(m["source_ids"]),
           m["quote"], 1 if m["self_reported"] else 0, as_of, t) for m in milestones])
+
+
+def get_brief(conn, case_id: str, sig: str) -> dict | None:
+    row = conn.execute("SELECT payload FROM briefs WHERE case_id = ? AND evidence_sig = ?", (case_id, sig)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def save_brief(conn, case_id: str, sig: str, payload: dict) -> None:
+    conn.execute("INSERT OR REPLACE INTO briefs (case_id, evidence_sig, payload, created_at) VALUES (?,?,?,?)",
+                 (case_id, sig, json.dumps(payload), now()))
 
 
 def delete_synthetic(conn) -> int:

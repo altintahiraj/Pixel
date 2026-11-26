@@ -221,6 +221,19 @@
     recordValidation: (id, body) => call('recordValidation', [id, body], 'POST', `/api/cases/${id}/validation`, body,
       offline('Recording a validation')).then((c) => normalizeCase(c)),
 
+    // Progress brief: cited paragraphs about this person ({paragraphs: [{text, source_ids}], generated_by, as_of}).
+    // Offline sample data has none: null.
+    getBrief: (id) => call('getBrief', [id], 'GET', `/api/cases/${id}/brief`, null, () => null),
+
+    // Upload a message file (.pdf, .txt, .eml, .md) as the raw body. Returns the updated case (with `changed`).
+    uploadEvidence: async (id, file, fromRole, date) => {
+      const qs = new URLSearchParams({ filename: file.name, from_role: fromRole, date });
+      const r = await fetch(`/api/cases/${id}/evidence/upload?${qs}`, { method: 'POST', body: file });
+      const json = await r.json().catch(() => null);
+      if (!r.ok || !json) throw new Error(detailText(json && json.detail) || `Upload failed (HTTP ${r.status})`);
+      return normalizeCase(json);
+    },
+
     getAudit: (id) => call('getAudit', [id], 'GET', `/api/cases/${id}/audit`, null,
       () => clone(mock[`GET /api/cases/${id}/audit`] || [])),
 

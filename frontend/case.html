@@ -61,6 +61,56 @@
           </span>
         </div>
 
+        <!-- Progress brief -->
+        <section class="brief" aria-labelledby="brief-h" x-show="hasForecast" x-cloak>
+          <div class="card-head">
+            <h2 id="brief-h" style="margin:0">Progress brief</h2>
+            <button type="button" class="btn" @click="up.open = !up.open; up.error = ''" :aria-expanded="up.open">Upload document</button>
+          </div>
+          <p class="muted small" x-show="briefLoading">Writing the brief...</p>
+          <template x-if="brief && brief.paragraphs.length">
+            <div>
+              <template x-for="(p, i) in brief.paragraphs" :key="i">
+                <p class="brief-p">
+                  <span x-text="p.text"></span>
+                  <template x-for="sid in p.source_ids" :key="sid">
+                    <button type="button" class="btn-link src-link small" @click="openSource(sid)" :aria-label="'Open source: ' + evLabel(sid)" x-text="sid"></button>
+                  </template>
+                </p>
+              </template>
+              <p class="small muted" style="margin:4px 0 0"
+                 x-text="brief.generated_by === 'llm' ? 'Summary written by AI from the evidence of this person; every sentence links to its source. It decides nothing.' : 'Facts from the evidence of this person, by date (AI summary not available).'"></p>
+            </div>
+          </template>
+          <p class="muted" x-show="!briefLoading && brief && !brief.paragraphs.length">No evidence to summarise yet.</p>
+
+          <form class="upload card" x-show="up.open" x-cloak @submit.prevent="uploadDoc()">
+            <p class="small muted" style="margin-top:0">A message as a PDF, text or email file. Only its text is kept as evidence; scanned PDFs without text are refused.</p>
+            <div class="toolbar" style="margin:0">
+              <div class="field">
+                <label for="up-file">File</label>
+                <input id="up-file" type="file" accept=".pdf,.txt,.eml,.md" @change="up.file = $event.target.files[0] || null" required>
+              </div>
+              <div class="field">
+                <label for="up-from">From</label>
+                <select id="up-from" x-model="up.from_role">
+                  <template x-for="r in ['Access Support', 'Technical Lead', 'Technical Manager', 'Line Manager', 'KT Owner', 'PMO Coordinator', 'Employee']" :key="r">
+                    <option :value="r" x-text="r" :selected="r === up.from_role"></option>
+                  </template>
+                </select>
+              </div>
+              <div class="field">
+                <label for="up-date">Date</label>
+                <input id="up-date" type="date" x-model="up.date" required>
+              </div>
+              <div class="field">
+                <button type="submit" class="btn btn-primary" :disabled="!upReady" x-text="up.busy ? 'Uploading...' : 'Upload'"></button>
+              </div>
+            </div>
+            <div class="error" role="alert" x-show="up.error" x-text="up.error"></div>
+          </form>
+        </section>
+
         <div class="notice" role="status" x-show="message" x-cloak>
           <span x-text="message"></span>
           <button type="button" class="btn-link" style="margin-left:12px" @click="message = ''">Dismiss</button>

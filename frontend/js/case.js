@@ -35,6 +35,10 @@ function caseView() {
     edited: {},
     // add evidence form
     add: { open: false, text: '', from_role: 'Access Support', date: '', facts: null, error: '' },
+    // progress brief and document upload
+    brief: null,
+    briefLoading: false,
+    up: { open: false, file: null, from_role: 'Access Support', date: '', error: '', busy: false },
 
     async init() {
       if (!this.id) { this.error = 'No person selected. Open someone from the People list.'; return; }
@@ -42,6 +46,7 @@ function caseView() {
         this.meta = await PixelClient.getMeta();
         this.asOf = Ui.param('as_of') || this.meta.reference_date || Ui.todayIso();
         this.add.date = this.meta.reference_date || '';
+        this.up.date = this.meta.reference_date || '';
         await this.load();
       } catch (e) {
         this.error = 'Could not load this person: ' + e.message;
@@ -56,6 +61,27 @@ function caseView() {
       this.c = c;
       document.title = `Pixel - ${c.record.employee}`;
       this.loadHistory();
+      this.loadBrief();
+    },
+    async loadBrief() {
+      this.briefLoading = true;
+      try { this.brief = await PixelClient.getBrief(this.id); } catch (e) { this.brief = null; }
+      this.briefLoading = false;
+    },
+    get upReady() { return !!(this.up.file && this.up.from_role && this.up.date) && !this.up.busy; },
+    async uploadDoc() {
+      if (!this.upReady) return;
+      this.up.busy = true; this.up.error = '';
+      try {
+        const c = await PixelClient.uploadEvidence(this.id, this.up.file, this.up.from_role, this.up.date);
+        this.message = `Uploaded ${this.up.file.name}: its text was added as evidence.`;
+        this.up = { open: false, file: null, from_role: this.up.from_role, date: this.up.date, error: '', busy: false };
+        await this.showUpdated(c);
+      } catch (e) {
+        this.up.error = e.message;
+      } finally {
+        this.up.busy = false;
+      }
     },
     // A POST returns the updated case computed for the default as-of; reload when another as-of is chosen.
     async showUpdated(c) {

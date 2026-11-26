@@ -195,3 +195,10 @@ dl.pairs dd { margin: 0; }
 details.totals { margin: 8px 0 20px; }
 details.totals summary { cursor: pointer; color: var(--accent); font-size: 15px; }
 details.totals table { margin-top: 10px; max-width: 760px; }
+
+/* ---------- progress brief and upload ---------- */
+.brief { border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; margin: 16px 0 24px; }
+.brief .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.brief-p { margin: 8px 0; line-height: 1.6; }
+.brief-p .src-link { margin-left: 6px; }
+.upload { margin-top: 12px; }

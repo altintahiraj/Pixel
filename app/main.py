@@ -20,7 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app import data, db, pipeline
-from app.agents import curator, extractor
+from app.agents import brief, curator, extractor
 
 load_dotenv()
 
@@ -31,7 +31,7 @@ USER = db.USER
 PACES = ["ahead", "on_track", "behind", "cant_tell"]
 PACE_FILTERS = PACES + ["slightly", "clearly"]          # slightly / clearly = behind, by severity
 SORTS = ["most_behind", "name", "project", "target", "projected", "progress"]
-UPLOAD_TYPES = {".txt", ".eml", ".md"}
+UPLOAD_TYPES = {".txt", ".eml", ".md", ".pdf"}
 UPLOAD_MAX_BYTES = 1_000_000
 
 app = FastAPI(title="Pixel: Onboarding progress", version="0.3.0")
@@ -255,8 +255,9 @@ def save_evidence(case_id: str, body: EvidenceIn):
 @app.post("/api/cases/{case_id}/evidence/upload")
 async def upload_evidence(case_id: str, request: Request, filename: str, from_role: str, date: str,
                           to_role: str | None = None):
-    """Upload a text message file (.txt, .eml, .md) as the raw request body. The file is kept in
-    data/uploads/ (git-ignored); only its text and metadata go into the database."""
+    """Upload a message file (.txt, .eml, .md or .pdf) as the raw request body. The file is kept in
+    data/uploads/ (git-ignored); only its text and metadata go into the database. A PDF without a text
+    layer (a scan) is rejected."""
     _needs_pipeline()
     ext = Path(filename).suffix.lower()
     if ext not in UPLOAD_TYPES:
@@ -264,10 +265,13 @@ async def upload_evidence(case_id: str, request: Request, filename: str, from_ro
     raw = await request.body()
     if not raw or len(raw) > UPLOAD_MAX_BYTES:
         raise HTTPException(400, f"The file must be between 1 byte and {UPLOAD_MAX_BYTES} bytes")
-    try:
-        text = raw.decode("utf-8-sig").strip()
-    except UnicodeDecodeError:
-        raise HTTPException(400, "The file must be UTF-8 text")
+    if ext == ".pdf":
+        text = _pdf_text(raw)
+    else:
+        try:
+            text = raw.decode("utf-8-sig").strip()
+        except UnicodeDecodeError:
+            raise HTTPException(400, "The file must be UTF-8 text")
     if not text:
         raise HTTPException(400, "The file has no text")
     with db.session() as conn:
@@ -279,6 +283,40 @@ async def upload_evidence(case_id: str, request: Request, filename: str, from_ro
         stored.write_bytes(raw)
         shown = stored.relative_to(ROOT).as_posix() if stored.is_relative_to(ROOT) else stored.as_posix()
         return _store_evidence(conn, case_id, ev, file_path=shown)
+
+
+def _pdf_text(raw: bytes) -> str:
+    import io
+
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
+    try:
+        reader = PdfReader(io.BytesIO(raw))
+        text = " ".join((page.extract_text() or "") for page in reader.pages)
+    except (PdfReadError, ValueError, KeyError, OSError):
+        raise HTTPException(400, "This PDF could not be read. Upload the message as a text file instead.")
+    text = " ".join(text.split())
+    if not text:
+        raise HTTPException(422, "This PDF has no text layer (it looks scanned). Paste the message text or "
+                                 "upload a text file instead.")
+    return text
+
+
+@app.get("/api/cases/{case_id}/brief")
+def progress_brief(case_id: str):
+    """Progress Brief: a cited summary of this person's evidence (LLM, checked; template offline). Cached and
+    regenerated when the person's evidence changes. It decides nothing."""
+    _needs_pipeline()
+    with db.session() as conn:
+        _known(conn, case_id)
+        c = pipeline.run_case(case_id, None, conn, explain=False)
+        sig = brief.signature(c["evidence"])
+        cached = db.get_brief(conn, case_id, sig)
+        if cached:
+            return cached
+        out = brief.build(c, c["evidence"], c["facts"], c["as_of"])
+        db.save_brief(conn, case_id, sig, out)
+        return out
 
 
 def _case_of_action(conn, action_id: str) -> str | None:

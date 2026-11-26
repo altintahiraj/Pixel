@@ -142,11 +142,11 @@ def test_knowledge_index_keeps_folder_reference_only():
 def test_registry_matches_the_code():
     """config/agents.yaml lists the agents in the order the orchestrator runs them, with defined skills."""
     reg = client.get("/api/agents").json()
-    agents = [a for a in reg["agents"] if a["id"] != "orchestrator"]
+    agents = [a for a in reg["agents"] if a["id"] != "orchestrator" and a.get("pipeline", True)]
     trace = case("ONB-002")["trace"]
     assert [a["id"] for a in agents] == [t["agent"] for t in trace]
     assert all(t["skills"] == a["skills"] for a, t in zip(agents, trace))
     assert {s for a in reg["agents"] for s in a["skills"]} <= set(reg["skills"])
     kinds = {a["id"]: a["kind"] for a in reg["agents"]}
-    assert kinds["extractor"] == "llm" and kinds["reconciler"] == "hybrid"
-    assert all(k == "rules" for i, k in kinds.items() if i not in ("extractor", "reconciler"))
+    assert kinds["extractor"] == "llm" and kinds["reconciler"] == "hybrid" and kinds["brief"] == "llm"
+    assert all(k == "rules" for i, k in kinds.items() if i not in ("extractor", "reconciler", "brief"))

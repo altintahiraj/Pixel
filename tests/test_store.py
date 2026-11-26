@@ -96,7 +96,7 @@ def test_upload_keeps_the_file_out_of_the_database(tmp_path, monkeypatch):
     ev = next(e for e in r.json()["evidence"] if e["evidence_id"] == "EV-009")
     assert ev["text"] == DEMO["text"] and ev["file_path"].endswith("EV-009.txt")
     assert (tmp_path / "uploads" / "EV-009.txt").read_text() == DEMO["text"]
-    bad = client.post("/api/cases/ONB-002/evidence/upload", params={**params, "filename": "x.pdf"}, content=b"%PDF")
+    bad = client.post("/api/cases/ONB-002/evidence/upload", params={**params, "filename": "x.docx"}, content=b"PK")
     assert bad.status_code == 415
 
 
