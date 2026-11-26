@@ -21,7 +21,7 @@ Test references use `file::test_name`. Parametrised tests are cited by their bas
 ```
  tracker.csv row ─┐
  evidence.json ───┤   loaded once into the SQLite store (data/pixel.db), facts extracted once
- user evidence ───┤   (pasted text, or uploaded .txt/.eml/.md files kept in data/uploads/)
+ user evidence ───┤   (pasted text, or uploaded .txt/.eml/.md/.pdf files kept in data/uploads/)
  synthetic people ┘   (scripts/seed.py: fictional, no LLM)
                   v
  ┌──────────────────────────── Orchestrator (app/pipeline.py) ────────────────────────────┐
@@ -40,11 +40,16 @@ Test references use `file::test_name`. Parametrised tests are cited by their bas
                          Business Owner (UI / API): reads, approves or rejects actions,
                          records technical-owner validation, adjusts target dates (reason
                          required). Every one of these is written to the audit log.
+
+ On request, outside the per-case pipeline (section 13b):
+   Progress Brief (LLM, checked)  one person's messages + facts -> cited summary  GET  /api/cases/{id}/brief
+                                  same evidence + a question  -> cited answer     POST /api/cases/{id}/ask
 ```
 
-**AI reads, rules decide, the human approves.** The LLM does two jobs only: it reads free-text messages
-into candidate facts, and it words a one-sentence status explanation for a single real case. Code checks
-every fact against its source. Rules compute flags, status, confidence, readiness suggestion, milestones,
+**AI reads, rules decide, the human approves.** The LLM does three jobs only: it reads free-text messages
+into candidate facts, it words a one-sentence status explanation for a single real case, and (Progress
+Brief) it rewrites one person's evidence as cited sentences or answers a question about it. Code checks
+every fact against its source, and every brief or answer sentence against the messages it cites. Rules compute flags, status, confidence, readiness suggestion, milestones,
 pace, dates and actions. Case lists and synthetic people never call the LLM. Nothing is sent, and no target
 date or readiness level changes, unless the Business Owner does it.
 
@@ -102,20 +107,27 @@ overrides the path. One connection per request (`db.session()`), committed on su
 | `validations` | Technical-owner validations recorded by the user: level, source message, note |
 | `actions` | Proposed follow-ups with stable ids, their signature, and the user's decision |
 | `audit_log` | Who did what, when, with source ids |
+| `briefs` | Cached Progress Brief per case, keyed by the person's evidence ids (`evidence_sig`); regenerated when they change |
 
 - **Created on first use.** When no real case exists, the schema is created, the 10 cases from
   `data/tracker.csv` and the 8 messages from `data/evidence.json` are loaded, and the Evidence Extractor runs
   **once per message**; its facts are stored. Later runs read the stored facts. Then the first actions (stable
   ids) and milestones are saved.
 - **Uploads.** `POST /api/cases/{id}/evidence/upload?filename=&from_role=&date=[&to_role=]` with the raw file as
-  the request body. Only `.txt`, `.eml`, `.md` (else 415), 1 byte to 1 MB (else 400), UTF-8 text (else 400).
-  The file is written to `data/uploads/<evidence_id><ext>` (git-ignored; never the user's file name as a path).
+  the request body. Only `.txt`, `.eml`, `.md`, `.pdf` (else 415), 1 byte to 1 MB (else 400), UTF-8 text
+  (else 400). A `.pdf` is read with `pypdf` (`requirements.txt`, `main._pdf_text`): the text of every page,
+  whitespace collapsed, then stored and extracted like a `.txt`. A PDF without a text layer (a scan) -> 422
+  "This PDF has no text layer (it looks scanned). Paste the message text or upload a text file instead."
+  A PDF that cannot be parsed -> 400. Nothing is stored on either error. The UI case page has an upload form
+  (`frontend/case.html`) that accepts the same four types. The file is written to `data/uploads/<evidence_id><ext>` (git-ignored; never the user's file name as a path).
   The database keeps only the text and metadata (`file_path`, subject `Uploaded: <name>`).
 - **Project documents are never stored.** Only folder references (`doc_location` facts, Knowledge Curator).
 - No credentials are stored anywhere.
 
 Proved by: `tests/test_store.py::test_database_is_created_with_the_real_cases`,
-`::test_upload_keeps_the_file_out_of_the_database`, `::test_every_stored_fact_quote_is_in_its_evidence`.
+`::test_upload_keeps_the_file_out_of_the_database`, `::test_every_stored_fact_quote_is_in_its_evidence`;
+PDF: `tests/test_brief.py::test_pdf_upload_extracts_text`, `::test_pdf_without_text_is_rejected` (422 for a
+blank PDF, 400 for an unreadable one; no evidence stored).
 Tests run on a fresh copy of a template database per test (`tests/conftest.py`).
 
 ### 4.2 Synthetic people (`app/synthetic.py`, `scripts/seed.py`)
@@ -737,18 +749,80 @@ Index entry: the same fields plus `"project": "Atlas"` and `"case_ids": ["ONB-00
 
 ---
 
+## 13b. Progress Brief (LLM, on request; not in the per-case pipeline)
+
+**Responsibility:** writes a short, cited summary of one person's evidence, and answers the user's questions
+about that person from the same evidence. It decides nothing and recommends nothing.
+**File:** `app/agents/brief.py`. **Kind:** `llm` (rules check every sentence). `pipeline: false` in
+`config/agents.yaml`: it is not one of the 8 pipeline agents and is not in the case trace.
+**Triggered by:** the person page (`GET /api/cases/{id}/brief`) and a question (`POST /api/cases/{id}/ask`).
+**Skills:** `summarize_evidence`, `answer_question`.
+
+**Inputs:** the case after a pipeline run (`pipeline.run_case`, `explain=False`): this person's messages
+(tracker rows excluded) and stored facts. `doc_location` facts are removed, and a message that only points to
+project documents is not sent at all (`brief.inputs`).
+
+**Outputs**
+
+Brief (`brief.build`):
+
+```json
+{"paragraphs": [{"text": "Nova VPN is active.", "source_ids": ["EV-002"]}],
+ "generated_by": "llm", "as_of": "2026-10-14"}
+```
+
+Template paragraphs (B4) are one per fact: `"<dd Mon yyyy>: <subject>: <value> (\"<quote>\")"` with its
+`source_ids`, and `generated_by: "template"`.
+
+Answer (`brief.ask`), request `{"question": "..."}`:
+
+```json
+{"answer": "Nova VPN is active.", "source_ids": ["EV-002"], "generated_by": "llm"}
+```
+
+Nothing answers -> `{"answer": "No evidence about this yet.", "source_ids": [], "generated_by": "llm" | "template"}`.
+Question blank or over 500 characters -> 400; unknown case -> 404; `DATA_SOURCE=mock` -> 409.
+
+**Rules**
+
+| Id | Rule | Where in code | Test |
+| --- | --- | --- | --- |
+| B1 | Only this person's messages and facts; `doc_location` facts (project documents) are never sent and stay links in the case view | `inputs` | `tests/test_brief.py::test_brief_never_sends_project_documents`, `tests/test_ask.py::test_project_documents_are_never_used` |
+| B2 | Every sentence must cite evidence ids like `[EV-003]`; a sentence citing none, or any id that is not this person's evidence, is dropped. Ids are removed from the shown text and returned in `source_ids` | `check_sentence`, `checked` | `tests/test_brief.py::test_brief_drops_invented_source_ids`, `::test_brief_drops_uncited_sentences_and_invented_judgements`, `tests/test_ask.py::test_invented_ids_are_removed`, `::test_only_invented_ids_means_no_evidence` |
+| B3 | A sentence with a date (`14 Oct 2026` or `2026-10-14`) or a pace/status word (`ahead`, `behind`, `on track`, `at risk`, `late`, `delayed`, `blocked`, `ready`, `on schedule`) that its cited messages do not contain is dropped | `DATE`, `JUDGEMENTS`, `check_sentence` | `tests/test_brief.py::test_brief_drops_uncited_sentences_and_invented_judgements`, `tests/test_ask.py::test_no_pace_or_status_beyond_the_facts` |
+| B4 | Offline, on any LLM error, or when no sentence survives B2-B3: the template lists the facts by date with their quotes and sources | `template`, `build` | `tests/test_brief.py::test_brief_template_when_offline` |
+| B5 | Answers follow B1-B3. When the evidence does not answer (the LLM says so, or nothing survives the checks) the answer is "No evidence about this yet." Asking is read-only: nothing is stored, audited or changed | `ask`, `main.ask_about_person` | `tests/test_ask.py::test_unanswerable_question_from_the_llm`, `::test_only_invented_ids_means_no_evidence`, `::test_asking_is_read_only`, `::test_question_is_required` |
+| B6 | Offline or on an LLM error, the answer lists the facts whose subject, value or quote shares a word (3+ letters, stop words removed) with the question, with sources; none -> "No evidence about this yet." | `offline_answer`, `_words`, `STOP` | `tests/test_ask.py::test_offline_answer_lists_matching_facts`, `::test_unanswerable_question_offline` |
+| (no id) | The brief is cached in the `briefs` table keyed by the person's non-tracker evidence ids and rebuilt when they change | `brief.signature`, `db.get_brief`, `db.save_brief`, `main.progress_brief` | `tests/test_brief.py::test_brief_is_cached_and_regenerated_on_new_evidence` |
+
+**Interactions:** reads what the pipeline produced (stored messages and facts from the Extractor). Its output
+goes only to the person page; no other agent reads it.
+**Human check:** the user reads the brief and answers as summaries; every sentence lists its source ids,
+and the status, pace and actions shown beside it come from the rules agents, not from the brief.
+**Failure handling:** LLM error or invalid shape -> template (brief) or keyword answer (ask); a person with
+no messages -> template brief with no LLM call, or "No evidence about this yet." with no LLM call.
+**Limitations:** B3 is a fixed word list and two date formats; a judgement worded differently (for example
+"slow progress") passes. The checks do not compare the sentence's other content with the message. Offline
+(`LLM_PROVIDER=mock`) a brief or answer has a cached LLM answer only if one was seeded, so the brief is usually
+the template. The cache key is the evidence ids only: the stored `as_of` is the one at creation.
+
+---
+
 ## 14. Purposeful AI use
 
 **Where the LLM adds value.** Onboarding evidence arrives as free text (emails, check-ins, uploaded files).
 Reading "Orion Portal is still awaiting application-owner approval" into
 `access_state = requested` is a language task. Writing a readable one-line explanation of a decided status
-is also a language task. Everything else is rules, including the V4 owner and follow-up date, which are read
+is also a language task, and so is turning a dozen dated messages into a short readable summary or a direct
+answer to "Which systems work?". Everything else is rules, including the V4 owner and follow-up date, which are read
 with fixed patterns.
 
 | Use | Agent | LLM input | LLM output | Checked by code |
 | --- | --- | --- | --- | --- |
 | Read a message into facts | Evidence Extractor | One message: from/to role, date, subject, text, the list of fact types | `{"facts": [{type, subject, value, quote}]}` | Object with a `facts` list (E4, retried once); type, value set, non-empty subject/value, quote found in the source (E2, E3). Tracker rows are never sent (E5). Each message is extracted once and stored |
 | Word the status explanation | Status Reconciler | Employee, project, start date, tracker status, decided status and confidence, readiness basis, flag reasons | `{"explanation": "..."}` | Only the `explanation` key is read; status and confidence are fixed before the call (S4). Single real case only |
+| Summarise one person | Progress Brief (`summarize_evidence`) | Employee name; this person's messages (id, date, sender role, text) and facts, without project documents (B1) | `{"paragraphs": [{"text": "..."}]}` | Each sentence must cite only this person's ids (B2) and add no date or pace/status word absent from the cited messages (B3); else dropped. Nothing left -> template (B4). Cached per evidence set |
+| Answer a question about one person | Progress Brief (`answer_question`) | Employee name, the question (max 500 characters), the same messages | `{"answer": "..."}` | Same B2-B3 checks; nothing left -> "No evidence about this yet." (B5). Error -> keyword match over facts (B6). Read-only |
 
 **What the LLM may not do.** It never decides a status, flag, readiness level, pace, milestone or date.
 Every fact must carry `source_id` and a quote that appears in the source; code rejects the rest. The
@@ -759,7 +833,8 @@ milestone receipts, flags, pace and projections are computed only from accepted 
 
 **Human checks.** The user previews extracted and rejected facts before saving new evidence; sees tracker
 status beside evidence status; approves or rejects every action; records technical-owner validation; is the
-only one who changes a target date.
+only one who changes a target date. Brief and answers are read as summaries with their source ids; they
+change nothing.
 
 **Provider and offline fallback** (`app/llm.py`, `.env`):
 
@@ -771,9 +846,11 @@ only one who changes a target date.
 | `DATA_SOURCE=pipeline` (code default and `.env.example`) | Every endpoint runs the agents over the SQLite store |
 | `DATA_SOURCE=mock` | API serves the frozen `data/mock_api.json`; no agents run; nothing is stored (target, validation and upload return 409) |
 | Follow-up Writer | Template only; no LLM call at all |
+| Progress Brief, no cached answer | Brief = template (B4); answer = keyword match over facts (B6) |
 
 **Limitations.** The cache is hand-seeded for the 8 stored messages and the demo email, so offline runs
-reproduce those only. The explanation text is not checked for invented content. `schema_hint` in
+reproduce those only. The explanation text is not checked for invented content. Brief and answer sentences
+are checked only for citations, dates and a fixed list of pace/status words (B2-B3), not for every claim. `schema_hint` in
 `complete_json` is accepted but unused.
 
 ---
@@ -787,7 +864,8 @@ reproduce those only. The explanation text is not checked for invented content. 
 | Readiness suggestion | `tl_decision.state = "pending"` | `POST /validation` with level and a Technical Lead / Technical Manager `source_id` | `readiness._pending` (R4), `main.record_validation` |
 | Readiness CONFLICT | `status: "open"` | Resolved only by a recorded technical-owner validation; the flag is kept and its follow-ups stay proposed | `pipeline._resolve_conflicts` |
 | New evidence (pasted) | Preview only | `POST /evidence` saves and audits | `main.preview_evidence`, `main.save_evidence` |
-| New evidence (file) | - | `POST /evidence/upload` saves and audits (no separate preview) | `main.upload_evidence` |
+| New evidence (file, including `.pdf`) | - | `POST /evidence/upload` saves and audits (no separate preview). A scanned PDF is refused (422) so nothing unread is stored | `main.upload_evidence`, `main._pdf_text` |
+| Progress Brief and answers | Read-only text with source ids | Read; open the cited messages. Nothing to approve: they change nothing and are not audited | `brief.py` (B2-B5), `main.progress_brief`, `main.ask_about_person` |
 
 `POST /api/cases/{id}/readiness` is kept for the mock contract only; it stores nothing.
 
@@ -822,14 +900,15 @@ reproduce those only. The explanation text is not checked for invented content. 
 | Rules engine | Validator, Readiness, Reconciler decisions, Forecaster, Planner, Curator; values from `config/rules.yaml` | - |
 | Pipeline | `app/pipeline.py` runs all 8 agents per case, with trace | - |
 | API | FastAPI in `app/main.py`, pipeline mode by default (`DATA_SOURCE=pipeline`, also in `.env.example`) | `DATA_SOURCE=mock` serves frozen `data/mock_api.json` |
-| Store | SQLite `data/pixel.db` (8 tables, section 4.1); uploads in `data/uploads/` | - |
-| Evidence | 10 cases from `data/tracker.csv`, 8 messages from `data/evidence.json`; pasted and uploaded text is extracted and saved | No email, Teams or tracker integration |
+| Store | SQLite `data/pixel.db` (9 tables, section 4.1); uploads in `data/uploads/` | - |
+| Evidence | 10 cases from `data/tracker.csv`, 8 messages from `data/evidence.json`; pasted text and uploaded `.txt`/`.eml`/`.md`/`.pdf` files (PDF text via `pypdf`) are extracted and saved | No email, Teams or tracker integration. No OCR: scanned PDFs are refused (422) |
+| Progress Brief | Cited brief and "Ask about this person" answers, checked by B2-B3, brief cached in `briefs` | Offline (mock LLM) the brief is the template and answers are keyword matches unless a cached answer exists |
 | Scale | 1,000 synthetic people (`scripts/seed.py`), paged list under 1 s | The people are fictional and generated by rules, not real data |
 | Sending | Decisions are logged | Nothing is ever sent (`sent: false`, "Simulated: logged, not sent") |
 | LLM | Gemini provider wired in `app/llm.py` | Tests and default runs use hand-seeded cached answers (`LLM_PROVIDER=mock`). Groq: **Planned** |
 | Writer | Template drafts | LLM drafting: **Planned** |
 | Users | One user; audit actor is the constant "Business Owner" (`app/db.py USER`) | No login or roles |
-| Frontend | `frontend/` (HTML, CSS, Alpine.js served locally) on the live API, paged portfolio with header totals | No upload control yet (the upload endpoint works through the API). Falls back to `frontend/mock/mock_api.json` when there is no backend |
+| Frontend | `frontend/` (HTML, CSS, Alpine.js served locally) on the live API, paged portfolio with header totals; case page with upload form (`.pdf`, `.txt`, `.eml`, `.md`), Progress Brief and "Ask about this person" | The upload form offers a fixed list of sender roles and no `to_role`. Falls back to `frontend/mock/mock_api.json` when there is no backend |
 
 ---
 
@@ -852,15 +931,16 @@ Full list with config keys: [DECISIONS.md](DECISIONS.md). Summary:
 ## 19. Planned (not implemented)
 
 - Follow-up Writer with the LLM, template as fallback (W2).
-- Upload control in the UI (the endpoint exists).
 - Groq backup provider.
+- OCR for scanned PDFs (today they are refused with 422).
 
 ---
 
 ## 20. Limitations and inconsistencies found
 
 1. **Writer is template-only.** `agents.yaml` says so (W2); no LLM drafting.
-2. **No upload control in the UI.** Files can be uploaded only through the API.
+2. **UI upload form has fixed sender roles** (Access Support, Technical Lead, Technical Manager, Line Manager,
+   KT Owner, PMO Coordinator, Employee) and sends no `to_role`; the API accepts any role and a `to_role`.
 3. **Explanations differ from the mock wording.** Template explanations are not the text in
    `data/mock_api.json`; tests compare status and confidence only.
 4. **Due dates follow P3 strictly** and differ from the mock for ONB-002, ONB-003 and ONB-004.
@@ -874,8 +954,8 @@ Full list with config keys: [DECISIONS.md](DECISIONS.md). Summary:
    not the Business Owner. The yaml comment on `forecast.ready_levels` still says "assumption" (decided D4).
 8. **Scale:** each list request recomputes the rules for every case (no result cache). Tested for 1,000 people
    (under 1 s); `GET /api/meta` also recomputes every case; larger sets are not tested.
-9. **Offline extraction:** in mock mode, new pasted or uploaded text has no cached answer, so it gets no facts
-   and is marked `needs_review` (E4).
+9. **Offline extraction:** in mock mode, new pasted or uploaded text (including PDF text) has no cached
+   answer, so it gets no facts and is marked `needs_review` (E4).
 10. **Trace:** `llm_used` is `true` for the extractor of a real case even when its facts come from the store.
 11. **Action identity** is kind plus text; a changed owner gives a new card (the old one stays with
     `still_needed: false`). A stored action keeps its first due date.
@@ -884,3 +964,10 @@ Full list with config keys: [DECISIONS.md](DECISIONS.md). Summary:
     no readiness conflicts and no unanswered requests. Synthetic facts bypass the extractor's checks; the
     generator writes each quote as a sentence of its message (tested).
 14. **Working days** ignore public holidays everywhere.
+15. **Progress Brief checks are narrow.** B3 is a fixed word list (`brief.JUDGEMENTS`) and two date formats;
+    other wording of pace or status passes, and the rest of a sentence is not compared with its message.
+    Offline the brief is the template and answers are keyword matches (B4, B6).
+16. **Brief cache key** is the person's evidence ids only. The cached `as_of` is the date at creation, and a
+    change in facts for the same messages (for example a re-extraction) does not rebuild the brief.
+17. **PDF text** is the page text joined with whitespace collapsed; layout, tables and attachments are lost.
+    Scanned PDFs are refused (no OCR).
