@@ -74,3 +74,35 @@ def test_question_is_required():
     assert client.post("/api/cases/ONB-002/ask", json={"question": "  "}).status_code == 400
     assert client.post("/api/cases/ONB-002/ask", json={"question": "x" * 501}).status_code == 400
     assert client.post("/api/cases/ONB-999/ask", json={"question": "Hi?"}).status_code == 404
+
+
+# ---------- offline answers from the forecast and milestones (B6a, B6b) ----------
+
+def test_offline_why_is_leo_behind_uses_the_forecast_reasons():
+    a = ask("ONB-002", "Why is Leo behind?")
+    assert a["generated_by"] == "template" and "EV-002" in a["source_ids"]
+    first = a["answer"].splitlines()[0]
+    assert first.startswith("Pace: behind (clearly), 3 working days") and "projected ready 07 Dec 2026" in first
+    orion = next(line for line in a["answer"].splitlines() if "Orion Portal" in line)
+    helix = next(line for line in a["answer"].splitlines() if "Helix Service Desk" in line)
+    assert "[EV-002]" in orion and "[EV-002]" in helix
+
+
+def test_offline_is_eva_ready_uses_the_milestones():
+    a = ask("ONB-005", "Is Eva ready?")
+    lines = a["answer"].splitlines()
+    assert lines[0] == "Progress: 1 of 5 milestones reached."
+    assert "Readiness: suggested Ready with Support by the Technical Lead, pending technical-owner validation [EV-003]." in lines
+    assert "- Supported execution: reached 13 Oct 2026 [EV-003]" in lines
+    assert "- Access usable: no evidence (expected by 23 Sep 2026)" in lines
+    assert a["source_ids"] == ["EV-003"]
+
+
+def test_offline_ready_after_validation_names_the_validated_level():
+    client.post("/api/cases/ONB-005/validation", json={"level": "Ready with Support", "source_id": "EV-003"})
+    a = ask("ONB-005", "Is Eva ready?")
+    assert "Readiness: Ready with Support, validated by the Technical Lead on 13 Oct 2026 [EV-003]." in a["answer"]
+
+
+def test_offline_other_questions_still_say_no_evidence():
+    assert ask("ONB-002", "What is his favourite food?")["answer"] == NONE

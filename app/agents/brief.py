@@ -133,8 +133,77 @@ def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) >= 3 and w not in STOP}
 
 
-def offline_answer(question: str, evidence: list[dict], facts: list[dict]) -> dict:
-    """B6 offline: the facts whose subject, value or quote share a word with the question, with sources."""
+WHY_WORDS = {"why", "behind", "late", "blocked", "blocker", "blockers", "delayed", "delay", "delays", "risk", "risks"}
+PROGRESS_WORDS = {"progress", "milestone", "milestones", "ready", "readiness"}
+
+
+def _ids(ids) -> str:
+    return f" [{', '.join(ids)}]" if ids else ""
+
+
+def why_answer(case: dict) -> dict | None:
+    """B6a offline "why / behind / blocked" questions: the case's own forecast and its reasons, with sources."""
+    reasons = case.get("reasons") or []
+    if not reasons and not case.get("flags"):
+        return None
+    pace = case.get("pace")
+    head = {"behind": f"Pace: behind ({case.get('pace_severity')}), {case.get('pace_days') or 0} working days",
+            "ahead": f"Pace: ahead, {case.get('pace_days') or 0} working days", "on_track": "Pace: on track",
+            "cant_tell": "Pace: can't tell yet"}.get(pace, "Pace: not available")
+    if case.get("projected_ready_date"):
+        head += f"; projected ready {_fmt(case['projected_ready_date'])}"
+    if case.get("target_date"):
+        head += f", target {_fmt(case['target_date'])}"
+    lines = [head + "."]
+    ids: list[str] = []
+    for r in reasons:
+        rid = list(dict.fromkeys(r.get("source_ids") or []))
+        lines.append(f"- {r['text']}{_ids(rid)}")
+        ids += [i for i in rid if i not in ids]
+    return dict(answer="\n".join(lines), source_ids=ids, generated_by="template")
+
+
+def progress_answer(case: dict) -> dict | None:
+    """B6b offline "progress / milestones / ready" questions: the milestones with their evidence."""
+    ms = case.get("milestones") or []
+    if not ms:
+        return None
+    prog = case.get("progress") or {}
+    lines = [f"Progress: {prog.get('reached', 0)} of {prog.get('total', len(ms))} milestones reached."]
+    ids: list[str] = []
+    ready = case.get("readiness") or {}
+    if ready.get("validated"):
+        v = ready["validated"]
+        lines.append(f"Readiness: {v['level']}, validated by the {v['by']} on {_fmt(v['date'])}{_ids([v['source_id']])}.")
+        ids.append(v["source_id"])
+    elif ready:
+        lines.append(f"Readiness: suggested {ready['suggested_level']} by the {ready.get('authority')}, pending "
+                     f"technical-owner validation{_ids(ready.get('source_ids'))}.")
+        ids += [i for i in ready.get("source_ids") or [] if i not in ids]
+    for m in ms:
+        if m["status"] == "reached":
+            lines.append(f"- {m['name']}: reached {_fmt(m['reached_date'])}{_ids(m['source_ids'])}")
+            ids += [i for i in m["source_ids"] if i not in ids]
+        elif m["status"] == "no_evidence":
+            lines.append(f"- {m['name']}: no evidence (expected by {_fmt(m['expected_date'])})")
+        else:
+            lines.append(f"- {m['name']}: not due yet (expected by {_fmt(m['expected_date'])})")
+    return dict(answer="\n".join(lines), source_ids=ids, generated_by="template")
+
+
+def offline_answer(question: str, evidence: list[dict], facts: list[dict], case: dict | None = None) -> dict:
+    """B6 offline: "why / behind" questions are answered from the forecast reasons and flags, "progress / ready"
+    questions from the milestones; anything else from the facts whose subject, value or quote share a word
+    with the question, with sources."""
+    asked = set(re.findall(r"[a-z]+", question.lower()))
+    if case and asked & WHY_WORDS:
+        out = why_answer(case)
+        if out:
+            return out
+    if case and asked & PROGRESS_WORDS:
+        out = progress_answer(case)
+        if out:
+            return out
     _, usable = inputs(evidence, facts)
     want = _words(question)
     hits = [f for f in usable if want & _words(f"{f['subject']} {f['value']} {f['quote']}")]
@@ -158,7 +227,7 @@ def ask(case: dict, evidence: list[dict], facts: list[dict], question: str) -> d
         answer = llm.complete_json(prompt, '{"answer": str}')
         text = answer.get("answer") if isinstance(answer, dict) else None
     except Exception:
-        return offline_answer(question, evidence, facts)
+        return offline_answer(question, evidence, facts, case)
     if not isinstance(text, str) or not text.strip() or text.strip().rstrip(".") == NO_EVIDENCE.rstrip("."):
         return dict(answer=NO_EVIDENCE, source_ids=[], generated_by="llm")
     kept = checked([{"text": text}], messages)
