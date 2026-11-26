@@ -114,3 +114,31 @@ def test_s4_llm_writes_text_but_cannot_change_status(monkeypatch):
     r = reconcile(case, flags, readiness, data.rules())
     assert r["status_explanation"] == "Leo is blocked." and r["explanation_source"] == "llm"
     assert (r["evidence_status"], r["confidence"]) == ("Blocked", "high")
+
+
+def test_valid_statuses_come_from_rules_and_match_meta():
+    from app.agents.reconciler import valid_statuses
+    meta = json.loads((ROOT / "data" / "mock_api.json").read_text())["GET /api/meta"]["statuses"]
+    assert sorted(valid_statuses(data.rules())) == sorted(meta)
+
+
+def test_s3_tracker_stage_that_is_not_a_status_cannot_be_judged(monkeypatch):
+    monkeypatch.setattr(llm, "complete_json", lambda p, s="": (_ for _ in ()).throw(RuntimeError("offline")))
+    case = {**data.tracker()["ONB-001"], "tracker_status": "On Track"}
+    r = reconcile(case, [], None, data.rules())
+    assert (r["evidence_status"], r["confidence"], r["rule"]) == ("Can't judge yet", "low", "S3")
+    assert "Only the tracker reports 'On Track'" in r["status_explanation"]
+
+
+def test_s3_valid_tracker_stage_is_unaffected(monkeypatch):
+    monkeypatch.setattr(llm, "complete_json", lambda p, s="": (_ for _ in ()).throw(RuntimeError("offline")))
+    r = reconcile(data.tracker()["ONB-001"], [], None, data.rules())  # tracker stage "Shadowing"
+    assert (r["evidence_status"], r["confidence"]) == ("Shadowing", "low")
+    assert "Only the tracker reports" not in r["status_explanation"]
+
+
+def test_s3_prompt_tells_llm_only_the_tracker_reports_the_stage(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(llm, "complete_json", lambda p, s="": seen.setdefault("p", p) and {"explanation": "x"})
+    reconcile({**data.tracker()["ONB-001"], "tracker_status": "On Track"}, [], None, data.rules())
+    assert "only the tracker reports 'On Track'" in seen["p"]

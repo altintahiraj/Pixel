@@ -9,7 +9,9 @@ Rules (config/agents.yaml, id "reconciler"; values in rules.yaml "status_rules")
   S2 V1 (required field blank), STALE, UNANSWERED or V12 (missed start) -> "Can't judge yet".
      Confidence low when STALE, UNANSWERED or the project is missing; otherwise medium.
   S3 Readiness suggestion -> its level (medium if a CONFLICT exists or the suggestion is self-reported,
-     else high). Without a suggestion, the tracker stage with low confidence.
+     else high). Without a suggestion, the tracker stage with low confidence, but only if that stage is
+     one of the valid statuses (rules.readiness_levels + rules.special_statuses, the 7 statuses of
+     /api/meta). Any other stage (e.g. "On Track") -> "Can't judge yet", low: only the tracker reports it.
   S4 The LLM writes only status_explanation. Status and confidence are fixed before it is called and
      are never read back from its answer. Any LLM error -> template built from the flag reasons.
 """
@@ -18,6 +20,16 @@ from app import llm
 
 def _tracker_id(case: dict) -> str:
     return f"TR-{case['case_id'][-3:]}"
+
+
+def valid_statuses(rules: dict) -> list[str]:
+    """The statuses the product may show: readiness levels plus the special statuses (Blocked, Can't judge yet)."""
+    return list(rules["readiness_levels"]) + list(rules["special_statuses"].values())
+
+
+def _tracker_only_stage(case: dict, readiness: dict | None, status: str, rule: str) -> bool:
+    """True when S3 replaced a tracker stage that is not a valid status."""
+    return rule == "S3" and not readiness and status != case["tracker_status"]
 
 
 def decide(case: dict, flags: list[dict], readiness: dict | None, rules: dict) -> tuple[str, str, str]:
@@ -48,7 +60,9 @@ def decide(case: dict, flags: list[dict], readiness: dict | None, rules: dict) -
         conf = s3["confidence_conflict_or_self_reported"] if conflict or readiness.get("self_reported") \
             else s3["confidence_readiness"]
         return readiness["suggested_level"], conf, "S3"
-    return case["tracker_status"], s3["confidence_tracker_stage"], "S3"
+    if case["tracker_status"] in valid_statuses(rules):
+        return case["tracker_status"], s3["confidence_tracker_stage"], "S3"
+    return s3["unknown_stage_status"], s3["unknown_stage_confidence"], "S3"
 
 
 def template_explanation(case: dict, flags: list[dict], readiness: dict | None, status: str, rule: str) -> str:
@@ -60,6 +74,11 @@ def template_explanation(case: dict, flags: list[dict], readiness: dict | None, 
         if reasons:
             text += " Open points: " + "; ".join(reasons) + "."
         return text
+    if _tracker_only_stage(case, readiness, status, rule):
+        text = f"Only the tracker reports '{case['tracker_status']}'; no evidence confirms it."
+        if reasons:
+            text += " " + "; ".join(reasons) + "."
+        return text
     if rule == "S3":
         text = f"{tracker}; no execution evidence confirms a readiness level, so the tracker stage is shown."
         if reasons:
@@ -69,7 +88,8 @@ def template_explanation(case: dict, flags: list[dict], readiness: dict | None, 
     return f"{lead}. " + ". ".join(r[0].upper() + r[1:] for r in reasons) + "."
 
 
-def _prompt(case: dict, flags: list[dict], readiness: dict | None, status: str, confidence: str) -> str:
+def _prompt(case: dict, flags: list[dict], readiness: dict | None, status: str, confidence: str,
+            rule: str = "") -> str:
     lines = [
         "You explain an onboarding status to a PMO Coordinator. The status and confidence are already decided;",
         "do not change them, do not add any fact, name, date or promise that is not listed below.",
@@ -84,6 +104,9 @@ def _prompt(case: dict, flags: list[dict], readiness: dict | None, status: str, 
     if readiness:
         lines.append(f"Readiness suggestion: {readiness['suggested_level']} from {readiness['authority']}. "
                      f"Basis: {readiness['basis']}")
+    if _tracker_only_stage(case, readiness, status, rule):
+        lines.append(f"Note: only the tracker reports '{case['tracker_status']}'; no evidence confirms it, "
+                     "so the case cannot be judged yet. Say this.")
     lines.append("Flags:")
     lines += [f"- {f['type']}: {f['reason']}" for f in flags] or ["- none"]
     return "\n".join(lines)
@@ -96,7 +119,7 @@ def reconcile(case: dict, flags: list[dict], readiness: dict | None, rules: dict
     source = "template"
     explanation = template_explanation(case, flags, readiness, status, rule)
     try:
-        answer = llm.complete_json(_prompt(case, flags, readiness, status, confidence), '{"explanation": str}')
+        answer = llm.complete_json(_prompt(case, flags, readiness, status, confidence, rule), '{"explanation": str}')
         text = answer.get("explanation") if isinstance(answer, dict) else None
         if isinstance(text, str) and text.strip():
             explanation, source = text.strip(), "llm"

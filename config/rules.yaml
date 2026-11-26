@@ -48,6 +48,11 @@ status_rules:
     confidence_readiness: high
     confidence_conflict_or_self_reported: medium
     confidence_tracker_stage: low
+    # A tracker stage is shown only if it is a valid status (readiness_levels + special_statuses,
+    # the 7 statuses of /api/meta). Otherwise (e.g. "On Track", "KT Started") only the tracker
+    # reports it, so the case cannot be judged.
+    unknown_stage_status: "Can't judge yet"
+    unknown_stage_confidence: low
 
 tracker_status_map:
   "Pre-Onboarding": PRE_ONBOARDING
