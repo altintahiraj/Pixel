@@ -88,3 +88,16 @@ def test_extractor_rejects_invented_quote():
 @needs_agents
 def test_pipeline_matches_mock_for_all_cases():
     ...  # TODO: run app.pipeline.run_case on each case and compare status + flag types with mock_api.json
+
+
+# ---------- Validator (rules only): runs now, using the cached facts as input ----------
+
+@pytest.mark.parametrize("cid", [f"ONB-{i:03d}" for i in range(1, 11)])
+def test_validator_flags_match_expected(cid):
+    from app import data
+    from app.agents.validator import validate
+    expected = MOCK["GET /api/cases/{id}"][cid]
+    flags, checklist = validate(data.tracker()[cid], data.evidence_for(cid), expected["facts"], data.rules())
+    assert {f["type"] for f in flags} == {f["type"] for f in expected["flags"]}
+    assert len(checklist) == 11
+    assert all(f["source_ids"] for f in flags), "every flag needs a receipt"
