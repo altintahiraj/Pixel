@@ -1,0 +1,24 @@
+/* Pixel shared styles (Tailwind handles the rest). */
+[x-cloak] { display: none !important; }
+body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* Receipts: every quoted fact inside its source text */
+mark.receipt-mark { background: #fef3c7; color: inherit; padding: 0 2px; border-radius: 3px; border-bottom: 2px solid #f59e0b; }
+mark.receipt-active { background: #fde047; box-shadow: 0 0 0 3px #fde04788; animation: pulse-mark 1.6s ease-out 2; }
+@keyframes pulse-mark { 0% { box-shadow: 0 0 0 0 #facc15cc; } 100% { box-shadow: 0 0 0 10px #facc1500; } }
+
+.evidence-focus { outline: 3px solid #4338ca; outline-offset: 2px; }
+
+/* Items that changed after "Save" in Add evidence */
+.changed-flash { animation: changed 3s ease-out; }
+@keyframes changed { 0%, 30% { background: #e0e7ff; box-shadow: 0 0 0 3px #6366f1; } 100% { background: transparent; box-shadow: none; } }
+
+/* Source icon button */
+.receipt-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
+  border-radius: 4px; color: #4338ca; border: 1px solid #c7d2fe; background: #eef2ff; flex: none; }
+.receipt-btn:hover { background: #4338ca; color: #fff; }
+.receipt-btn svg { width: 12px; height: 12px; }
+
+/* Column scroll areas on the case page */
+.col-scroll { max-height: calc(100vh - 170px); overflow-y: auto; }
+@media (max-width: 1023px) { .col-scroll { max-height: none; } }

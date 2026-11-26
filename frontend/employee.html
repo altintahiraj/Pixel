@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel · My onboarding</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
+  <script src="js/client.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/employee.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900" x-data="employeeView()" x-init="init()">
+
+  <div x-show="meta.mock_mode" x-cloak class="bg-indigo-700 text-white text-sm text-center py-1.5">Demo mode: AI responses are cached</div>
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-6 py-3 flex items-center gap-6">
+      <a href="index.html" class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-md bg-indigo-700 text-white font-bold grid place-items-center">P</div>
+        <div class="font-semibold">Pixel</div>
+      </a>
+      <span class="text-sm text-slate-500">Employee view</span>
+      <a x-show="id" :href="`case.html?id=${id}`" class="ml-auto text-sm text-indigo-700 hover:underline">Back to coordinator view</a>
+    </div>
+  </header>
+
+  <div x-show="error" x-cloak class="max-w-3xl mx-auto mt-8 p-4 rounded-md bg-red-50 text-red-700" x-text="error"></div>
+
+  <template x-if="c">
+  <main class="max-w-5xl mx-auto px-6 py-6 space-y-5">
+
+    <section>
+      <div class="text-sm text-slate-500">My onboarding</div>
+      <h1 class="text-2xl font-semibold" x-text="'Welcome, ' + firstName"></h1>
+      <p class="text-slate-600 text-sm mt-1">
+        <span x-text="c.record.movement === 'Reallocation' ? 'Moving to' : 'Joining'"></span>
+        <b x-text="c.record.project || 'a project still to be confirmed'"></b>
+        from <span x-text="Ui.fmtDate(c.record.start_date)"></span>.
+      </p>
+    </section>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <!-- Role & contacts -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Role and contacts</h2>
+        <dl class="text-sm space-y-2">
+          <template x-for="row in contactRows" :key="row.label">
+            <div class="flex">
+              <dt class="w-36 text-slate-500" x-text="row.label"></dt>
+              <dd class="flex-1" :class="row.value ? 'text-slate-900' : 'text-slate-400 italic'" x-text="row.value || 'not confirmed yet'"></dd>
+            </div>
+          </template>
+        </dl>
+        <p class="text-xs text-slate-400 mt-3" x-show="contactRows.some(r => !r.value)">
+          Missing contacts have been flagged to your PMO Coordinator.
+        </p>
+      </section>
+
+      <!-- Access -->
+      <section class="bg-white border border-slate-200 rounded-lg p-4">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">My access</h2>
+        <div x-show="!c.access.length" class="text-sm text-slate-400">No systems recorded yet. Ask your Line Manager which accounts you need.</div>
+        <template x-for="a in c.access" :key="a.system">
+          <div class="flex items-center py-2 border-t first:border-t-0 border-slate-100 text-sm">
+            <span class="flex-1" x-text="a.system"></span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
+              :class="a.usable ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+              x-text="a.usable ? 'Usable' : 'Pending'"></span>
+          </div>
+        </template>
+        <p class="text-xs text-slate-400 mt-3">Access counts as ready only when you can log in. If a system marked usable does not work for you, tell your coordinator.</p>
+      </section>
+    </div>
+
+    <!-- Pending actions -->
+    <section class="bg-white border border-slate-200 rounded-lg p-4">
+      <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">What is pending</h2>
+      <div x-show="!pending.length" class="text-sm text-slate-400">Nothing pending right now.</div>
+      <template x-for="a in pending" :key="a.action_id">
+        <div class="flex items-start gap-3 py-2 border-t first:border-t-0 border-slate-100">
+          <span class="mt-1 w-2 h-2 rounded-full shrink-0" :class="a.owner_role === 'Employee' ? 'bg-indigo-600' : 'bg-slate-300'"></span>
+          <div class="flex-1 text-sm">
+            <div x-text="a.action"></div>
+            <div class="text-xs text-slate-500">
+              <span x-text="a.owner_role === 'Employee' ? 'Your action' : 'Waiting on ' + (a.owner_name || a.owner_role)"></span>
+              · by <span x-text="Ui.fmtDate(a.due_date)"></span>
+            </div>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <!-- Documentation -->
+    <section class="bg-white border border-slate-200 rounded-lg p-4">
+      <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Project documentation</h2>
+      <p class="text-xs text-slate-500 mb-3">Documents stay in their project folder. Pixel only stores where to find them, never copies.</p>
+      <div x-show="!c.doc_links.length" class="text-sm text-slate-400">No documentation location recorded yet.</div>
+      <template x-for="d in c.doc_links" :key="d.path">
+        <div class="flex items-center gap-3 py-2 border-t first:border-t-0 border-slate-100">
+          <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M2 5a2 2 0 012-2h4l2 2h6a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V5z"/></svg>
+          <div class="flex-1">
+            <div class="text-sm" x-text="d.label"></div>
+            <code class="text-xs text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded" x-text="d.path"></code>
+          </div>
+          <button @click="copyPath(d.path)" class="text-xs px-2 py-1 rounded border border-slate-300 hover:bg-slate-50" x-text="copied === d.path ? 'Path copied' : 'Copy path'"></button>
+        </div>
+      </template>
+    </section>
+  </main>
+  </template>
+</body>
+</html>

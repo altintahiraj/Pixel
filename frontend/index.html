@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel · Onboarding portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
+  <script src="js/client.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/portfolio.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900" x-data="portfolio()" x-init="init()">
+
+  <!-- Demo banner -->
+  <div x-show="meta.mock_mode" x-cloak class="bg-indigo-700 text-white text-sm text-center py-1.5">
+    Demo mode: AI responses are cached
+    <span class="opacity-75" x-show="offline">· showing local sample data (backend not connected)</span>
+  </div>
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center gap-6">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-md bg-indigo-700 text-white font-bold grid place-items-center">P</div>
+        <div>
+          <div class="font-semibold leading-tight">Pixel</div>
+          <div class="text-xs text-slate-500 leading-tight">Onboarding evidence assistant</div>
+        </div>
+      </div>
+      <nav class="text-sm flex gap-4">
+        <a href="index.html" class="font-semibold text-indigo-700">Portfolio</a>
+      </nav>
+      <div class="ml-auto text-sm text-slate-500">
+        PMO Coordinator view · data as of <span class="font-medium text-slate-700" x-text="Ui.fmtDate(meta.reference_date)"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-6">
+    <div class="flex items-end justify-between mb-4">
+      <div>
+        <h1 class="text-2xl font-semibold">Onboarding portfolio</h1>
+        <p class="text-slate-500 text-sm">What the tracker says, compared with what the evidence says.</p>
+      </div>
+      <div class="text-sm text-slate-500" x-show="cases.length">
+        <span class="font-semibold text-slate-800" x-text="needAttention"></span> of
+        <span x-text="cases.length"></span> cases need attention
+      </div>
+    </div>
+
+    <!-- Counters (also act as filters) -->
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-5">
+      <button @click="filter = null"
+        :class="filter === null ? 'ring-2 ring-indigo-600' : ''"
+        class="bg-white border border-slate-200 rounded-lg p-3 text-left">
+        <div class="text-2xl font-semibold" x-text="cases.length"></div>
+        <div class="text-xs text-slate-500 uppercase tracking-wide">All cases</div>
+      </button>
+      <template x-for="t in flagTypes" :key="t">
+        <button @click="filter = (filter === t ? null : t)"
+          :class="filter === t ? 'ring-2 ring-indigo-600' : ''"
+          class="bg-white border border-slate-200 rounded-lg p-3 text-left">
+          <div class="text-2xl font-semibold" :class="Ui.isUrgent(t) && count(t) ? 'text-red-600' : ''" x-text="count(t)"></div>
+          <div class="text-xs uppercase tracking-wide flex items-center gap-1.5">
+            <span class="inline-block w-2 h-2 rounded-full border" :class="Ui.flagClass(t)"></span>
+            <span class="text-slate-500" x-text="t.toLowerCase()"></span>
+          </div>
+        </button>
+      </template>
+    </div>
+
+    <!-- Error -->
+    <div x-show="error" x-cloak class="mb-4 p-3 rounded-md bg-red-50 text-red-700 text-sm" x-text="error"></div>
+
+    <!-- Table -->
+    <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+          <tr>
+            <th class="text-left px-4 py-3 cursor-pointer" @click="sortBy('employee')">Employee</th>
+            <th class="text-left px-4 py-3">Project</th>
+            <th class="text-left px-4 py-3 cursor-pointer" @click="sortBy('start_date')">Start</th>
+            <th class="text-left px-4 py-3">Tracker says</th>
+            <th class="text-left px-4 py-3 cursor-pointer" @click="sortBy('severity')">Evidence says</th>
+            <th class="text-left px-4 py-3">Flags</th>
+            <th class="text-right px-4 py-3 cursor-pointer" @click="sortBy('days_since_update')">Days since update</th>
+            <th class="text-right px-4 py-3">Open actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr x-show="loading"><td colspan="8" class="px-4 py-10 text-center text-slate-400">Loading cases…</td></tr>
+          <template x-for="c in visible" :key="c.case_id">
+            <tr class="border-t border-slate-100 hover:bg-indigo-50/40 cursor-pointer" @click="open(c.case_id)">
+              <td class="px-4 py-3">
+                <div class="font-medium" x-text="c.employee"></div>
+                <div class="text-xs text-slate-400"><span x-text="c.case_id"></span> · <span x-text="c.movement"></span></div>
+              </td>
+              <td class="px-4 py-3">
+                <span x-show="c.project" x-text="c.project"></span>
+                <span x-show="!c.project" class="text-slate-400 italic">not assigned</span>
+              </td>
+              <td class="px-4 py-3 text-slate-600 whitespace-nowrap" x-text="Ui.fmtDate(c.start_date)"></td>
+              <td class="px-4 py-3 text-slate-400" x-text="c.tracker_status"></td>
+              <td class="px-4 py-3">
+                <span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
+                <div class="text-[11px] mt-1" :class="Ui.confidenceClass(c.confidence)">confidence <span x-text="c.confidence"></span></div>
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap gap-1">
+                  <template x-for="g in Ui.groupFlags(c.flags)" :key="g.type">
+                    <a :href="`case.html?id=${c.case_id}&src=${g.source_ids[0] || ''}`" @click.stop
+                       class="text-[11px] font-semibold px-1.5 py-0.5 rounded border"
+                       :class="Ui.flagClass(g.type)" :title="g.reasons.join('\n')">
+                      <span x-text="g.type"></span><span x-show="g.reasons.length > 1" x-text="' ×' + g.reasons.length"></span>
+                    </a>
+                  </template>
+                </div>
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums" :class="c.days_since_update > 7 ? 'text-orange-700 font-semibold' : 'text-slate-600'" x-text="c.days_since_update"></td>
+              <td class="px-4 py-3 text-right tabular-nums" x-text="c.open_actions"></td>
+            </tr>
+          </template>
+          <tr x-show="!loading && !visible.length" x-cloak><td colspan="8" class="px-4 py-10 text-center text-slate-400">No cases with this flag.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="text-xs text-slate-400 mt-3">
+      Hover a flag to see the reason. Click a flag to open the case at its source. Sorted most urgent first.
+      Grey "Can't judge yet" means the evidence is not enough to decide, not that something is wrong.
+    </p>
+  </main>
+</body>
+</html>

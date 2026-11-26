@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel · Case detail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/app.css">
+  <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
+  <script src="js/client.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/case.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900" x-data="caseView()" x-init="init()">
+
+  <div x-show="meta.mock_mode" x-cloak class="bg-indigo-700 text-white text-sm text-center py-1.5">Demo mode: AI responses are cached</div>
+
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-[1500px] mx-auto px-6 py-3 flex items-center gap-6">
+      <a href="index.html" class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-md bg-indigo-700 text-white font-bold grid place-items-center">P</div>
+        <div class="font-semibold">Pixel</div>
+      </a>
+      <nav class="text-sm flex gap-4">
+        <a href="index.html" class="text-slate-600 hover:text-indigo-700">Portfolio</a>
+        <span class="text-slate-300">/</span>
+        <span class="font-semibold text-indigo-700" x-text="id"></span>
+      </nav>
+      <div class="ml-auto text-sm text-slate-500" x-show="meta.reference_date">Data as of <span class="font-medium text-slate-700" x-text="Ui.fmtDate(meta.reference_date)"></span></div>
+    </div>
+  </header>
+
+  <div x-show="error" x-cloak class="max-w-3xl mx-auto mt-8 p-4 rounded-md bg-red-50 text-red-700" x-text="error"></div>
+
+  <template x-if="c">
+  <main class="max-w-[1500px] mx-auto px-6 py-5">
+
+    <!-- Case header -->
+    <section class="bg-white border border-slate-200 rounded-lg p-4 mb-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+      <div>
+        <h1 class="text-xl font-semibold" x-text="c.record.employee"></h1>
+        <div class="text-sm text-slate-500"><span x-text="c.record.case_id"></span> · <span x-text="c.record.movement"></span></div>
+      </div>
+      <dl class="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-sm">
+        <dt class="text-slate-500">Project</dt><dd x-text="c.record.project || 'not assigned'" :class="c.record.project ? '' : 'text-slate-400 italic'"></dd>
+        <dt class="text-slate-500">Line Manager</dt><dd x-text="c.record.manager || 'not assigned'" :class="c.record.manager ? '' : 'text-slate-400 italic'"></dd>
+      </dl>
+      <dl class="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-sm">
+        <dt class="text-slate-500">Start</dt><dd x-text="Ui.fmtDate(c.record.start_date)"></dd>
+        <dt class="text-slate-500">Last update</dt><dd><span x-text="Ui.fmtDate(c.record.last_update)"></span> <span class="text-slate-400" x-text="`(${c.days_since_update} days)`"></span></dd>
+      </dl>
+      <div class="text-sm">
+        <div class="text-slate-500">Tracker says</div>
+        <div class="text-slate-400" x-text="c.record.tracker_status"></div>
+      </div>
+      <div class="ml-auto flex gap-2">
+        <a :href="`employee.html?id=${c.record.case_id}`" class="px-3 py-2 text-sm rounded-md border border-slate-300 hover:bg-slate-50">Employee view</a>
+        <button @click="openModal()" class="px-3 py-2 text-sm rounded-md bg-indigo-700 text-white hover:bg-indigo-800">Add evidence</button>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- LEFT: Evidence timeline -->
+      <section class="lg:col-span-4">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Evidence timeline (<span x-text="c.evidence.length"></span>)</h2>
+        <div class="col-scroll space-y-3 pr-1">
+          <template x-for="ev in timeline" :key="ev.evidence_id">
+            <article :id="'ev-' + ev.evidence_id" :data-key="'evidence:' + ev.evidence_id"
+              class="bg-white border rounded-lg p-3 transition"
+              :class="activeEv === ev.evidence_id ? 'border-indigo-500' : 'border-slate-200'">
+              <div class="flex items-center gap-2 text-xs text-slate-500">
+                <span class="font-semibold text-slate-700" x-text="ev.evidence_id"></span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-100 uppercase tracking-wide text-[10px]" x-text="ev.type"></span>
+                <span class="ml-auto whitespace-nowrap" x-text="Ui.fmtDate(ev.date)"></span>
+              </div>
+              <div class="mt-1 text-sm font-medium" x-text="ev.subject"></div>
+              <div class="text-xs text-slate-500">
+                <span x-text="ev.from_role"></span><template x-if="ev.to_role"><span> to <span x-text="ev.to_role"></span></span></template>
+              </div>
+              <p class="mt-2 text-sm leading-relaxed text-slate-700" x-html="evHtml(ev)"></p>
+              <div class="mt-2 flex flex-wrap gap-1" x-show="factsFor(ev.evidence_id).length">
+                <template x-for="f in factsFor(ev.evidence_id)" :key="f.fact_id">
+                  <button @click="focus(ev.evidence_id, f.quote)" class="text-[11px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-100"
+                    :title="f.quote">
+                    <span x-text="f.subject"></span>: <span class="font-semibold" x-text="f.value"></span>
+                  </button>
+                </template>
+              </div>
+            </article>
+          </template>
+        </div>
+      </section>
+
+      <!-- MIDDLE: Status, access, checklist, TL review -->
+      <section class="lg:col-span-5 space-y-4">
+        <div class="col-scroll space-y-4 pr-1">
+
+          <!-- Status -->
+          <div class="bg-white border border-slate-200 rounded-lg p-4" data-key="status">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Evidence says</div>
+            <div class="mt-2 flex items-center gap-3">
+              <span class="px-3 py-1.5 rounded-md text-base font-semibold" :class="Ui.statusClass(c.evidence_status)" x-text="c.evidence_status"></span>
+              <span class="text-sm" :class="Ui.confidenceClass(c.confidence)">Confidence: <b x-text="c.confidence"></b></span>
+              <span class="ml-auto text-xs text-slate-400">Tracker says: <span x-text="c.record.tracker_status"></span></span>
+            </div>
+            <p class="mt-3 text-sm text-slate-700" x-text="c.status_explanation"></p>
+            <div class="mt-2 flex items-center gap-1 text-xs text-slate-500" x-show="statusSources.length">
+              Sources:
+              <template x-for="s in statusSources" :key="s">
+                <button class="text-indigo-700 hover:underline font-medium" @click="focus(s, null)" x-text="s"></button>
+              </template>
+            </div>
+
+            <!-- Flags -->
+            <div class="mt-4 space-y-1.5" data-key="flags">
+              <template x-for="(f, i) in [...c.flags].sort((a,b) => Ui.flagOrder(a.type) - Ui.flagOrder(b.type))" :key="f.type + i">
+                <div class="flex items-start gap-2 text-sm">
+                  <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded border shrink-0" :class="Ui.flagClass(f.type)" x-text="f.type"></span>
+                  <span class="flex-1" :class="Ui.isUrgent(f.type) ? 'text-slate-800' : 'text-slate-500'" x-text="f.reason"></span>
+                  <button class="receipt-btn" title="Show source" @click="focusSources(f.source_ids, f.quote)" x-show="f.source_ids && f.source_ids.length">
+                    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 1h6l4 4v10H4V1zm6 1v3h3M6 8h6v1H6zm0 2h6v1H6zm0 2h4v1H6z"/></svg>
+                  </button>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Technical Lead review (screen 4) -->
+          <template x-if="c.readiness">
+            <div class="bg-white border-2 border-indigo-600 rounded-lg p-4" data-key="readiness">
+              <div class="flex items-center">
+                <div class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Technical Lead review</div>
+                <span class="ml-auto text-xs text-slate-500">AI suggests, the Technical Lead decides</span>
+              </div>
+              <div class="mt-2 flex items-center gap-3">
+                <span class="text-sm text-slate-500">Suggested level</span>
+                <span class="px-2.5 py-1 rounded-md text-sm font-semibold" :class="Ui.statusClass(c.readiness.suggested_level)" x-text="c.readiness.suggested_level"></span>
+              </div>
+              <p class="mt-2 text-sm text-slate-700"><span class="text-slate-500">Basis:</span> <span x-text="c.readiness.basis"></span></p>
+              <div class="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                Sources:
+                <template x-for="fid in (c.readiness.fact_ids || [])" :key="fid">
+                  <button class="text-indigo-700 hover:underline font-medium" @click="focusFact(fid)" x-text="fact(fid) ? fact(fid).source_id + ' (' + fact(fid).value + ')' : fid"></button>
+                </template>
+              </div>
+              <div class="mt-3" x-show="(c.readiness.still_missing || []).length">
+                <div class="text-xs font-semibold text-slate-500">Still missing</div>
+                <ul class="list-disc ml-5 text-sm text-slate-700">
+                  <template x-for="m in c.readiness.still_missing" :key="m"><li x-text="m"></li></template>
+                </ul>
+              </div>
+
+              <!-- decided -->
+              <template x-if="c.readiness.decision">
+                <div class="mt-3 p-3 rounded-md bg-emerald-50 border border-emerald-200 text-sm">
+                  <b x-text="c.readiness.decision.decision === 'confirm' ? 'Confirmed' : 'Overridden'"></b>
+                  by <span x-text="c.readiness.decision.by"></span> on <span x-text="Ui.fmtDate(c.readiness.decision.date)"></span>:
+                  <b x-text="c.readiness.decision.level"></b>
+                  <div class="text-slate-600" x-show="c.readiness.decision.reason" x-text="'Reason: ' + c.readiness.decision.reason"></div>
+                  <button class="text-xs text-indigo-700 hover:underline" x-show="c.readiness.decision.source_id" @click="focus(c.readiness.decision.source_id, null)">Saved as evidence</button>
+                </div>
+              </template>
+
+              <!-- decide -->
+              <template x-if="!c.readiness.decision">
+                <div class="mt-3">
+                  <div class="flex gap-2" x-show="tl.mode !== 'override'">
+                    <button :disabled="busy" @click="decideReadiness('confirm')" class="px-3 py-2 rounded-md bg-indigo-700 text-white text-sm hover:bg-indigo-800 disabled:opacity-50">Confirm <span x-text="c.readiness.suggested_level"></span></button>
+                    <button @click="tl.mode = 'override'; tl.level = ''; tl.reason = ''" class="px-3 py-2 rounded-md border border-slate-300 text-sm hover:bg-slate-50">Override</button>
+                  </div>
+                  <div x-show="tl.mode === 'override'" class="space-y-2">
+                    <label class="block text-xs text-slate-500">Level you observed (required)
+                      <select x-model="tl.level" class="mt-1 block w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm">
+                        <option value="">Choose a level</option>
+                        <template x-for="l in levels" :key="l"><option :value="l" x-text="l"></option></template>
+                      </select>
+                    </label>
+                    <label class="block text-xs text-slate-500">Reason: what did you observe? (required)
+                      <textarea x-model="tl.reason" rows="2" class="mt-1 block w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm"></textarea>
+                    </label>
+                    <div class="flex gap-2">
+                      <button :disabled="busy" @click="decideReadiness('override')" class="px-3 py-2 rounded-md bg-indigo-700 text-white text-sm disabled:opacity-50">Save override</button>
+                      <button @click="tl.mode = null; tl.error = ''" class="px-3 py-2 rounded-md border border-slate-300 text-sm">Cancel</button>
+                    </div>
+                  </div>
+                  <div class="text-sm text-red-600 mt-2" x-show="tl.error" x-text="tl.error"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- Access -->
+          <div class="bg-white border border-slate-200 rounded-lg p-4">
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Access per system</div>
+            <div x-show="!c.access.length" class="text-sm text-slate-400">No access evidence for this case yet.</div>
+            <template x-for="a in c.access" :key="a.system">
+              <div class="py-2 border-t first:border-t-0 border-slate-100" :data-key="'access:' + a.system">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-medium flex-1" x-text="a.system"></span>
+                  <button class="receipt-btn" title="Show source" @click="a.fact_id ? focusFact(a.fact_id) : focusSources(a.source_ids)">
+                    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 1h6l4 4v10H4V1zm6 1v3h3M6 8h6v1H6zm0 2h6v1H6zm0 2h4v1H6z"/></svg>
+                  </button>
+                </div>
+                <div class="mt-1.5 flex items-center gap-1 text-[11px]">
+                  <template x-for="(step, i) in ['requested','approved','usable']" :key="step">
+                    <div class="flex items-center gap-1">
+                      <span class="px-2 py-0.5 rounded-full border"
+                        :class="accessStep(a) > i ? (a.usable ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-700 text-white border-slate-700') : (accessStep(a) === i ? 'border-red-400 text-red-700 bg-red-50' : 'border-slate-200 text-slate-400')"
+                        x-text="step"></span>
+                      <span x-show="i < 2" class="text-slate-300">&rarr;</span>
+                    </div>
+                  </template>
+                  <span class="ml-2 text-slate-500" x-text="a.label"></span>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <!-- Checklist -->
+          <div class="bg-white border border-slate-200 rounded-lg p-4">
+            <div class="flex items-center mb-2">
+              <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Onboarding checklist</div>
+              <div class="ml-auto text-xs text-slate-500">
+                <span x-text="checklistCount('done')"></span> done ·
+                <span x-text="checklistCount('blocked')"></span> blocked ·
+                <span x-text="checklistCount('missing')"></span> missing ·
+                <span x-text="checklistCount('unknown')"></span> unknown
+              </div>
+            </div>
+            <template x-for="i in c.checklist" :key="i.id">
+              <div class="flex items-start gap-2 py-1.5 border-t first:border-t-0 border-slate-100" :data-key="'checklist:' + i.id">
+                <span class="w-[68px] shrink-0 text-center text-[11px] font-semibold px-1 py-0.5 rounded border" :class="Ui.checkClass(i.state)">
+                  <span x-text="Ui.checkMark(i.state)"></span> <span x-text="Ui.checkLabel(i.state)"></span>
+                </span>
+                <div class="flex-1">
+                  <div class="text-sm" x-text="i.item"></div>
+                  <div class="text-xs text-slate-500" x-text="i.note"></div>
+                </div>
+                <button class="receipt-btn" title="Show source" x-show="i.source_ids && i.source_ids.length" @click="focusSources(i.source_ids)">
+                  <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 1h6l4 4v10H4V1zm6 1v3h3M6 8h6v1H6zm0 2h6v1H6zm0 2h4v1H6z"/></svg>
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Next actions -->
+      <section class="lg:col-span-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">Next actions (<span x-text="openActions"></span> open)</h2>
+        <div class="col-scroll space-y-3 pr-1">
+          <div x-show="!c.actions.length" class="text-sm text-slate-400">No actions proposed.</div>
+          <template x-for="a in c.actions" :key="a.action_id">
+            <div class="bg-white border border-slate-200 rounded-lg p-3" :data-key="'action:' + a.action_id"
+              :class="a.state !== 'proposed' ? 'opacity-70' : ''">
+              <div class="flex items-start gap-2">
+                <div class="text-sm font-medium flex-1" x-text="a.action"></div>
+                <button class="receipt-btn" title="Show source" x-show="a.source_ids && a.source_ids.length" @click="focusSources(a.source_ids)">
+                  <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 1h6l4 4v10H4V1zm6 1v3h3M6 8h6v1H6zm0 2h6v1H6zm0 2h4v1H6z"/></svg>
+                </button>
+              </div>
+              <div class="mt-1 text-xs text-slate-500">
+                Owner: <span class="text-slate-800 font-medium" x-text="a.owner_name || a.owner_role"></span>
+                <span x-show="a.owner_name" x-text="'(' + a.owner_role + ')'"></span>
+                · due <span class="text-slate-800" x-text="Ui.fmtDate(a.due_date)"></span>
+              </div>
+              <div class="mt-1 text-xs text-slate-600"><span class="text-slate-400">Why:</span> <span x-text="a.reason"></span></div>
+
+              <template x-if="a.state !== 'proposed'">
+                <div class="mt-2 text-xs font-semibold" :class="a.state === 'approved' ? 'text-emerald-700' : 'text-slate-500'"
+                  x-text="a.state === 'approved' ? 'Approved, ready to send' : 'Rejected'"></div>
+              </template>
+
+              <template x-if="a.state === 'proposed' && !editing[a.action_id]">
+                <div class="mt-2 flex gap-1.5">
+                  <button @click="startApprove(a)" class="px-2.5 py-1 text-xs rounded-md bg-indigo-700 text-white hover:bg-indigo-800">Approve</button>
+                  <button @click="startEdit(a)" class="px-2.5 py-1 text-xs rounded-md border border-slate-300 hover:bg-slate-50">Edit</button>
+                  <button :disabled="busy" @click="decide(a, 'reject')" class="px-2.5 py-1 text-xs rounded-md border border-slate-300 text-slate-600 hover:bg-slate-50">Reject</button>
+                </div>
+              </template>
+
+              <template x-if="a.state === 'proposed' && editing[a.action_id]">
+                <div class="mt-2">
+                  <div class="text-[11px] text-slate-500 mb-1" x-text="editing[a.action_id].mode === 'approve' ? 'Review the drafted message before approving. It is not sent automatically.' : 'Edit the drafted message.'"></div>
+                  <textarea x-model="editing[a.action_id].text" rows="8" class="w-full text-xs font-mono border border-slate-300 rounded-md p-2"></textarea>
+                  <div class="mt-1.5 flex gap-1.5">
+                    <template x-if="editing[a.action_id].mode === 'approve'">
+                      <button :disabled="busy" @click="decide(a, 'approve')" class="px-2.5 py-1 text-xs rounded-md bg-indigo-700 text-white disabled:opacity-50">Approve message</button>
+                    </template>
+                    <template x-if="editing[a.action_id].mode === 'edit'">
+                      <button @click="saveEdit(a)" class="px-2.5 py-1 text-xs rounded-md bg-indigo-700 text-white">Save edit</button>
+                    </template>
+                    <button @click="cancelEdit(a)" class="px-2.5 py-1 text-xs rounded-md border border-slate-300">Cancel</button>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- Audit log -->
+          <details class="bg-white border border-slate-200 rounded-lg p-3" x-show="audit.length">
+            <summary class="text-xs font-semibold uppercase tracking-wide text-slate-500 cursor-pointer">Audit log (<span x-text="audit.length"></span>)</summary>
+            <template x-for="(e, i) in audit" :key="i">
+              <div class="text-xs py-1 border-t border-slate-100">
+                <span class="text-slate-400" x-text="(e.at || e.created_at || '').replace('T', ' ').slice(0, 16)"></span>
+                · <b x-text="e.actor"></b> · <span x-text="e.event"></span> <span class="text-slate-500" x-text="e.detail"></span>
+              </div>
+            </template>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+  </template>
+
+  <!-- Add evidence modal (screen 3) -->
+  <div x-show="modal.open" x-cloak class="fixed inset-0 bg-slate-900/50 grid place-items-center z-50" @keydown.escape.window="modal.open = false">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl p-5" @click.outside="modal.open = false">
+      <div class="flex items-center mb-3">
+        <h3 class="text-lg font-semibold">Add evidence</h3>
+        <span class="ml-3 text-xs text-slate-500" x-text="modal.step === 'input' ? 'Step 1 of 2: paste' : 'Step 2 of 2: review extracted facts'"></span>
+        <button class="ml-auto text-slate-400 hover:text-slate-700 text-xl leading-none" @click="modal.open = false">&times;</button>
+      </div>
+
+      <div x-show="modal.step === 'input'">
+        <label class="block text-xs text-slate-500">Email, check-in or note
+          <textarea x-model="modal.text" rows="6" class="mt-1 w-full border border-slate-300 rounded-md p-2 text-sm" placeholder="Paste the text here. Never paste passwords."></textarea>
+        </label>
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <label class="block text-xs text-slate-500">Sender role
+            <select x-model="modal.from_role" class="mt-1 w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm">
+              <template x-for="r in roles" :key="r"><option :value="r" x-text="r" :selected="r === modal.from_role"></option></template>
+            </select>
+          </label>
+          <label class="block text-xs text-slate-500">Date
+            <input type="date" x-model="modal.date" class="mt-1 w-full border border-slate-300 rounded-md px-2 py-1.5 text-sm">
+          </label>
+        </div>
+        <div class="mt-4 flex items-center gap-2">
+          <button x-show="id === 'ONB-002'" @click="fillDemo()" class="text-xs text-indigo-700 hover:underline">Use demo email</button>
+          <button :disabled="busy" @click="analyse()" class="ml-auto px-4 py-2 rounded-md bg-indigo-700 text-white text-sm disabled:opacity-50">
+            <span x-text="busy ? 'Analysing…' : 'Analyse'"></span>
+          </button>
+        </div>
+      </div>
+
+      <div x-show="modal.step === 'review'">
+        <p class="text-sm text-slate-600 mb-2">The AI extracted these facts. Each one quotes the text word for word. Untick anything that is wrong before saving.</p>
+        <div class="border border-slate-200 rounded-md divide-y divide-slate-100 max-h-72 overflow-y-auto">
+          <template x-for="f in modal.facts" :key="f.fact_id">
+            <label class="flex items-start gap-3 p-3 cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" x-model="modal.keep[f.fact_id]" class="mt-1">
+              <div class="text-sm">
+                <div><span class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" x-text="f.type"></span>
+                  <b class="ml-1" x-text="f.subject"></b> &rarr; <span class="font-semibold text-indigo-800" x-text="f.value"></span></div>
+                <div class="mt-1 text-slate-600"><mark class="receipt-mark" x-text="f.quote"></mark></div>
+              </div>
+            </label>
+          </template>
+          <div x-show="!modal.facts.length" class="p-3 text-sm text-slate-400">No facts found. You can still save the text as evidence.</div>
+        </div>
+        <div x-show="modal.rejected.length" class="mt-2 text-xs text-slate-500">
+          <span x-text="modal.rejected.length"></span> fact(s) rejected because their quote was not found in the text.
+        </div>
+        <div class="mt-4 flex gap-2">
+          <button @click="modal.step = 'input'" class="px-3 py-2 rounded-md border border-slate-300 text-sm">Back</button>
+          <button :disabled="busy" @click="saveEvidence()" class="ml-auto px-4 py-2 rounded-md bg-indigo-700 text-white text-sm disabled:opacity-50">
+            <span x-text="busy ? 'Saving…' : 'Save and recalculate'"></span>
+          </button>
+        </div>
+      </div>
+      <div class="text-sm text-red-600 mt-2" x-show="modal.error" x-text="modal.error"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div x-show="toast" x-cloak x-transition class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-md shadow-lg" x-text="toast"></div>
+</body>
+</html>
