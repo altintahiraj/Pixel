@@ -53,7 +53,7 @@ pytest -q                          # must stay green
 | Validator | `app/agents/validator.py` | Done, tested (rules V1-V12) |
 | Readiness Assessor | `app/agents/readiness.py` | Done, tested (rules R1-R4) |
 | Status Reconciler | `app/agents/reconciler.py` | Done, tested (rules S1-S4) |
-| Next-Action Planner | `app/agents/next_action.py` | To do |
+| Next-Action Planner | `app/agents/next_action.py` | Done, tested (rules P1-P3) |
 | Follow-up Writer | `app/agents/writer.py` | To do |
 | Knowledge Curator | `app/agents/curator.py` | To do |
 | Orchestrator | `app/pipeline.py` | To do |

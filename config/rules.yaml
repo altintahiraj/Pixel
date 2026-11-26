@@ -7,6 +7,7 @@ thresholds:
   stale_after_days: 7               # assumption
   unanswered_after_working_days: 3  # assumption
   default_action_due_working_days: 2
+  high_severity_action_due_working_days: 1   # P3
 
 required_fields: [project, manager, start_date, movement]
 
@@ -79,6 +80,18 @@ actions_by_flag:
   STALE: request_status_update
   MISSING: request_missing_info
 fallback_owner_role: PMO Coordinator
+
+# Next-Action Planner (agents.yaml "planner", rules P1-P3).
+planner:
+  severity_order: [low, medium, high]          # P3: an action takes the highest severity of its flags
+  readiness_action: confirm_readiness          # kind for "ask the Technical Lead to confirm and set a date"
+  remaining_action: request_update             # kind for the single catch-all request to the manager
+  manager_role: Line Manager                   # the case "manager" column is this role
+  technical_lead_role: Technical Lead
+  # A blocked system whose access fact quote mentions one of these waits on someone the evidence
+  # does not name (e.g. "awaiting application-owner approval"): owner unknown -> fallback_owner_role (P2).
+  # Otherwise the owner is the role that reported the delay (e.g. Access Support).
+  blocked_owner_unknown_markers: [approval]
 
 storage_rules:
   store_credentials: false
