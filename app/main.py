@@ -100,7 +100,8 @@ def meta():
             "provider": os.getenv("LLM_PROVIDER", "mock"), "reference_date": rules["reference_date"],
             "counters": counters, "paces": ["ahead", "on_track", "behind", "cant_tell"],
             "milestones": [{"id": i, "name": n} for i, n in pipeline.forecast.MILESTONES],
-            "technical_owner_roles": rules["forecast"]["technical_owner_roles"]}
+            "technical_owner_roles": rules["forecast"]["technical_owner_roles"],
+            "readiness_levels": rules["readiness_levels"]}
 
 
 @app.get("/api/cases")
