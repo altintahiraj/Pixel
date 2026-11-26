@@ -57,6 +57,47 @@
     return mockFn();
   }
 
+  // ---------- backend -> screen shape ----------
+  // The backend sends the API-contract shape (data/mock_api.json): case fields at the top level,
+  // access as {state}, checklist as {item_id, label}. The screens were built on frontend/mock, which
+  // nests fields under `record`, uses access booleans and numbered checklist items. This converts
+  // the backend shape once, here, so no screen has to change. Already-converted data passes through.
+  const RECORD_FIELDS = ['case_id', 'employee', 'start_date', 'movement', 'project', 'manager', 'tracker_status', 'last_update'];
+  const ACCESS_LABEL = { requested: 'Requested, not yet approved', approved: 'Approved, not yet usable', usable: 'Usable', expected: 'Expected, not confirmed' };
+
+  function normalizeCase(c) {
+    if (!c || c.record || !c.case_id) return c;
+    const out = clone(c);
+    out.record = {};
+    RECORD_FIELDS.forEach((k) => { out.record[k] = c[k]; });
+    out.role = c.role || null;
+    out.contacts = Object.assign({ pmo_coordinator: 'PMO Coordinator' }, c.contacts || {});
+    out.access = (c.access || []).map((a) => {
+      const s = a.state;
+      return Object.assign({}, a, {
+        requested: ['requested', 'approved', 'usable'].includes(s),
+        approved: ['approved', 'usable'].includes(s),
+        usable: s === 'usable',
+        label: ACCESS_LABEL[s] || s,
+        fact_id: a.fact_id || null,
+      });
+    });
+    out.checklist = (c.checklist || []).map((i, n) => Object.assign({}, i, { id: n + 1, item: i.label }));
+    out.facts = (c.facts || []).map((f) => Object.assign({ case_id: c.case_id }, f));
+    out.actions = (c.actions || []).map((a) => Object.assign({ case_id: c.case_id }, a, {
+      source_ids: a.source_ids || ((c.flags || []).filter((f) => (a.flag_ids || []).includes(f.flag_id))
+        .flatMap((f) => f.source_ids || [])),
+    }));
+    return out;
+  }
+
+  // A save-evidence response from the backend is the updated case (+ `changed`); the screens expect {case, changed}.
+  function normalizeSaved(res) {
+    if (res && res.case_id && !res.case) return { case: normalizeCase(res), changed: res.changed || [] };
+    if (res && res.case) return Object.assign({}, res, { case: normalizeCase(res.case) });
+    return res;
+  }
+
   // ---------- mock helpers ----------
   const caseKey = (id) => `GET /api/cases/${id}`;
 
@@ -104,7 +145,7 @@
       const c = mock[caseKey(id)];
       if (!c) throw new Error(`Case ${id} not found`);
       return clone(c);
-    }),
+    }).then(normalizeCase),
 
     getAudit: (id) => call('getAudit', [id], 'GET', `/api/cases/${id}/audit`, null,
       () => clone(mock[`GET /api/cases/${id}/audit`] || [])),
@@ -135,7 +176,7 @@
       audit(id, body.from_role || 'PMO Coordinator', 'evidence_added', body.text.slice(0, 80));
       save();
       return result;
-    }),
+    }).then(normalizeSaved),
 
     decideAction: (actionId, body) => call('decideAction', [actionId, body], 'POST', `/api/actions/${actionId}/decision`, body, () => {
       for (const k of Object.keys(mock)) {
