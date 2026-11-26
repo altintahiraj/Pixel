@@ -20,6 +20,7 @@ Each rule below is one numbered check; the rule number appears in docs/AGENT_SPE
 Before any check, only the most recent access_state per system and request_open per subject
 count (see current_facts); older ones are history and raise no flags.
 """
+from app.data import case_suffix
 from datetime import date, timedelta
 
 
@@ -71,7 +72,7 @@ def validate(case: dict, evidence: list[dict], facts: list[dict], rules: dict) -
     flags: list[dict] = []
 
     def add(ftype, reason, sources, severity=None, rule=""):
-        flags.append(dict(flag_id=f"FL-{case['case_id'][-3:]}-{len(flags) + 1}", type=ftype,
+        flags.append(dict(flag_id=f"FL-{case_suffix(case['case_id'])}-{len(flags) + 1}", type=ftype,
                           severity=severity or sev[ftype], reason=reason, source_ids=sources, rule=rule))
 
     def of(ftype):

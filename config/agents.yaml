@@ -16,6 +16,9 @@ agents:
     rules:
       - Agents run in a fixed order (extractor, validator, readiness, reconciler, forecaster, planner, writer, curator); no agent calls another directly.
       - Every state change is written to the audit log with its evidence and actor.
+      - State lives in SQLite (app/db.py). Actions keep stable ids; an action no longer generated stays listed as it was (still_needed false), never deleted.
+      - After a technical-owner validation the related CONFLICT flag is marked resolved ("Resolved by technical-owner validation (<source_id>)") and kept; its follow-ups stay proposed.
+      - Lists and synthetic people never call the LLM (template explanations only).
     human_check: none (coordination only)
 
   - id: extractor
@@ -60,7 +63,7 @@ agents:
       - R2 Independent on part of the scope and supported on the rest = Partially Ready, unless the Technical Lead classifies otherwise.
       - R3 No suggestion from shadowing alone or from training counts.
       - R4 A suggestion is never final until the Technical Lead confirms or overrides it.
-      - R5 "Ready" comes only from technical-owner validation - a Technical Lead or Technical Manager claim. Lower-authority or self-reported evidence is capped below "Ready".
+      - R5 "Ready" and "Ready with Support" come only from the technical owner (Technical Lead or Technical Manager). From anyone else (Line Manager, Employee, tracker) such a level is capped at "Partially Ready" and the basis says so.
     human_check: The user records the technical owner's confirmation or override, citing the technical owner's message; an override needs a reason.
 
   - id: reconciler

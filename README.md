@@ -2,7 +2,7 @@
 
 An evidence-checking control panel for employee onboarding and knowledge transfer.
 
-It gathers scattered tracker rows, emails and check-ins and tells the PMO Coordinator the real status of each person, what is missing or blocked, what proves it, and who should do what next. The Technical Lead confirms readiness.
+It gathers scattered tracker rows, emails and check-ins and shows the Business Owner each person's progress against an expected readiness date: ahead, on track, behind or can't tell, the projected readiness date, why, and the evidence behind every milestone. Only the technical owner (Technical Lead or Technical Manager) can confirm readiness; target dates change only when you change them, with a reason.
 
 > Other tools give you a confident score. Ours tells you what it knows, how it knows it, and what it doesn't know yet.
 
@@ -14,11 +14,18 @@ Built for the Engineering Albania Student Onboarding Hackathon. All data is fict
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env               # optional: add a free Gemini key; without it the app runs in mock mode
+cp .env.example .env               # optional: add a free Gemini key; without it cached AI answers are used
+python scripts/seed.py             # creates data/pixel.db: the 10 real cases + 1000 fictional people
 uvicorn app.main:app --reload
 ```
 
 Open http://localhost:8000 for the UI and http://localhost:8000/docs for the API.
+
+- `python scripts/seed.py --synthetic 0` loads only the 10 real cases; `--synthetic 5000 --seed 7` makes more.
+  Synthetic people are fictional, generated without any AI call, and replaced on every run (your decisions on the
+  10 real cases are kept). `--reset` starts from an empty database.
+- Without the seed step the app still starts: `data/pixel.db` is created on first use with the 10 real cases.
+- `.env` must say `DATA_SOURCE=pipeline` (the default). `DATA_SOURCE=mock` serves the frozen `data/mock_api.json`.
 
 # AI answers and offline mode
 
@@ -41,20 +48,22 @@ pytest
 | Path | What |
 | --- | --- |
 | `app/main.py` | FastAPI routes; serves the API and the frontend |
-| `app/agents/` | Evidence Extractor, Validator, Status Reconciler, Next-Action Agent |
-| `app/pipeline.py` | Runs the four agents for one case |
+| `app/agents/` | Extractor, Validator, Readiness, Reconciler, Forecaster, Planner, Writer, Curator |
+| `app/pipeline.py` | Orchestrator: runs the agents for a case, in order |
+| `app/db.py` | SQLite store (`data/pixel.db`, standard library `sqlite3`) |
+| `app/synthetic.py`, `scripts/seed.py` | Fictional people for scale; the seed command |
 | `app/llm.py` | LLM wrapper (Gemini / Groq) with mock mode |
-| `config/rules.yaml` | Thresholds, source authority and status mapping: the executable spec |
-| `data/` | Tracker, evidence, requirements, `mock_api.json`, LLM cache |
-| `frontend/` | HTML + Tailwind + Alpine.js, no build step |
-| `tests/test_traps.py` | One test per data trap |
+| `config/rules.yaml` | Thresholds, plan lengths, source authority: the executable spec |
+| `data/` | Tracker, evidence, `mock_api.json`, LLM cache; `pixel.db` and `uploads/` are created locally (git-ignored) |
+| `frontend/` | HTML + plain CSS + Alpine.js (served locally), no build step |
+| `tests/` | One test per rule and data trap; runs offline on a throwaway database |
 | `docs/AGENT_SPEC.md` | Working specification for the agents |
 
 # Current state
 
-The API currently serves the responses in `data/mock_api.json` (`DATA_SOURCE=mock`).
-
-When the agents are implemented, set `DATA_SOURCE=pipeline` in `.env` and the same endpoints return live results.
+All endpoints run the real agents over the SQLite store (`DATA_SOURCE=pipeline`). The portfolio pages through
+`GET /api/cases` (filters, sort, `limit`/`offset`; totals in the `X-Total-Count` and `X-Totals` headers) and answers
+in well under a second for 1,000 people. Uploaded message files go to `data/uploads/`; only their text is stored.
 
 # Branches
 

@@ -11,6 +11,9 @@ Rules (config/agents.yaml, id "readiness"):
      (evidence alone never suggests full "Ready"; that is for the Technical Lead).
   R3 No suggestion from shadowing alone or from training counts (done/open topics) -> None.
   R4 A suggestion is never final: tl_decision.state is always "pending" here.
+  R5 Only the technical owner (rules forecast.technical_owner_roles: Technical Lead, Technical Manager) can
+     suggest a ready level (forecast.ready_levels: Ready, Ready with Support). From anyone else such a level
+     is capped at "Partially Ready", and the basis says so.
 
 Output shape (data/mock_api.json "readiness"; extra fields are additions only):
   {suggested_level, basis, source_ids, tl_decision: {state, level, reason, by, date},
@@ -62,6 +65,7 @@ def assess(facts: list[dict], flags: list[dict], evidence: list[dict], rules: di
         if support:
             basis += " " + "; ".join(f"{f['subject']}: {f['value']}" for f in support) + "."
         used = [best] + support
+        level, basis = _cap(level, basis, role, rules)
         return _suggestion(level, basis, used, role, "R1", conflict_ids)
 
     # R2 / R3 execution evidence from kt_progress
@@ -90,7 +94,20 @@ def assess(facts: list[dict], flags: list[dict], evidence: list[dict], rules: di
     basis = basis[0].upper() + basis[1:]
     if role in SELF_REPORTED:
         basis += " Self-reported, needs technical-owner validation."
+    level, basis = _cap(level, basis, role, rules)
     return _suggestion(level, basis, used, role, "R2", conflict_ids)
+
+
+CAPPED_LEVEL = "Partially Ready"
+
+
+def _cap(level: str, basis: str, role: str, rules: dict) -> tuple[str, str]:
+    """R5 a ready level only from the technical owner."""
+    fc = rules["forecast"]
+    if level in fc["ready_levels"] and role not in fc["technical_owner_roles"]:
+        return CAPPED_LEVEL, (f"{basis} {role} reports {level}; capped at {CAPPED_LEVEL} because only the "
+                              f"technical owner can set {' or '.join(fc['ready_levels'])}.")
+    return level, basis
 
 
 def _suggestion(level, basis, used, role, rule, conflict_ids) -> dict:

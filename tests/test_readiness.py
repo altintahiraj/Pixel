@@ -42,9 +42,29 @@ def test_r1_ranking_when_both_claims_are_levels(monkeypatch):
 
 
 def test_r1_lower_authority_claim_used_when_alone(monkeypatch):
-    facts = [fact("F-1", "EV-004", "readiness_claim", "Readiness (Line Manager)", "Ready")]
+    facts = [fact("F-1", "EV-004", "readiness_claim", "Readiness (Line Manager)", "Supported")]
     r = run("ONB-005", monkeypatch, facts)
-    assert r["suggested_level"] == "Ready" and r["authority"] == "Line Manager"
+    assert r["suggested_level"] == "Supported" and r["authority"] == "Line Manager"
+
+
+@pytest.mark.parametrize("level", ["Ready", "Ready with Support"])
+def test_r5_line_manager_can_never_reach_a_ready_level(monkeypatch, level):
+    facts = [fact("F-1", "EV-004", "readiness_claim", "Readiness (Line Manager)", level)]
+    r = run("ONB-005", monkeypatch, facts)
+    assert r["suggested_level"] == "Partially Ready" and r["authority"] == "Line Manager"
+    assert "capped" in r["basis"]
+
+
+def test_r5_employee_independent_only_is_capped(monkeypatch):
+    facts = [fact("F-1", "EV-006", "kt_progress", "Daily standard activities", "independent")]
+    r = run("ONB-010", monkeypatch, facts)
+    assert r["suggested_level"] == "Partially Ready" and r["self_reported"]
+
+
+@pytest.mark.parametrize("level", ["Ready", "Ready with Support"])
+def test_r5_technical_lead_can_suggest_a_ready_level(monkeypatch, level):
+    facts = [fact("F-1", "EV-003", "readiness_claim", "Readiness (Technical Lead)", level)]
+    assert run("ONB-005", monkeypatch, facts)["suggested_level"] == level
 
 
 def test_r1_claim_that_is_not_a_level_is_ignored(monkeypatch):

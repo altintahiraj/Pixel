@@ -12,3 +12,8 @@ data/state.json
 
 # Hackathon brief (reference only, not part of the repo)
 Hackathon_Student_Starter_Pack.pdf
+
+# SQLite store and uploaded evidence files (created at runtime)
+data/pixel.db
+data/pixel.db-*
+data/uploads/

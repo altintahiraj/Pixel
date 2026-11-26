@@ -178,7 +178,9 @@ def forecast(case: dict, evidence: list[dict], facts: list[dict], flags: list[di
         reasons.append(dict(text=text, source_ids=list(source_ids), kind=kind, **extra))
 
     def flag_reason(f):
-        reason(f["reason"], f.get("source_ids") or [], "flag", flag_id=f["flag_id"], type=f["type"])
+        resolved = f.get("status") == "resolved"
+        text = f"{f['reason']} ({f['resolution']})" if resolved and f.get("resolution") else f["reason"]
+        reason(text, f.get("source_ids") or [], "flag", flag_id=f["flag_id"], type=f["type"], resolved=resolved)
 
     cant = [f for f in flags if f["type"] == "STALE"]
     for f in cant:
@@ -260,6 +262,8 @@ def forecast(case: dict, evidence: list[dict], facts: list[dict], flags: list[di
 
     return dict(as_of=as_of, target_date=target, target_source=target_source, target_source_ids=target_ids,
                 target_reason=adjustments[-1].get("reason") if adjustments else None, ready_validated=ready_validated,
+                validated_level=got["M5"]["level"] if "M5" in got else None,
+                validated_date=got["M5"]["reached_date"] if "M5" in got else None,
                 plan_working_days=plan_days, plan_basis=plan_basis, milestones=milestones,
                 progress=dict(reached=len(reached), total=len(milestones)),
                 pace=pace, pace_days=days, pace_severity=severity, pace_self_reported=self_reported,

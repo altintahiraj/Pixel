@@ -7,7 +7,6 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/app.css">
   <script src="js/common.js"></script>
-  <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
   <script src="js/client.js"></script>
   <script src="js/portfolio.js"></script>
   <script defer src="js/vendor/alpine-3.14.1.min.js"></script>
@@ -28,10 +27,18 @@
 
   <main class="wrap page">
     <h1>Onboarding progress</h1>
-    <p class="summary-line" x-show="!loading && cases.length && !noForecast" x-cloak>
-      <span class="count" x-text="Ui.plural(cases.length, 'person', 'people')"></span>:
+
+    <div class="seg" role="group" aria-label="Which people to show" x-show="!offline" x-cloak>
+      <button type="button" :aria-pressed="scope === 'detailed'" @click="setScope('detailed')"
+              x-text="`${meta.detailed_cases || 10} detailed cases`"></button>
+      <button type="button" :aria-pressed="scope === 'all'" @click="setScope('all')"
+              x-text="meta.total_cases ? `All people (${num(meta.total_cases)})` : 'All people'"></button>
+    </div>
+
+    <p class="summary-line" x-show="!loading && totals" x-cloak>
+      <span class="count" x-text="`${num(allCount)} ${allCount === 1 ? 'person' : 'people'}`"></span>:
       <template x-for="(p, i) in summary" :key="p.key">
-        <span><span x-text="p.count + ' ' + p.label.toLowerCase()"></span><span x-text="i < summary.length - 1 ? ', ' : ''"></span></span>
+        <span><span x-text="num(p.count) + ' ' + p.label.toLowerCase()"></span><span x-text="i < summary.length - 1 ? ', ' : ''"></span></span>
       </template>
       <span class="muted" x-text="'(as of ' + Ui.fmtDate(asOf) + ')'"></span>
     </p>
@@ -39,31 +46,31 @@
     <form class="toolbar" @submit.prevent role="search" aria-label="Filter people">
       <div class="field">
         <label for="asof">As of <span class="hint" x-text="Ui.fmtDate(asOf)"></span></label>
-        <input id="asof" type="date" x-model="asOf" @change="reload()" required>
+        <input id="asof" type="date" x-model="asOf" @change="asOf && refetch()" required>
       </div>
       <div class="field">
         <label for="q">Search name</label>
-        <input id="q" type="search" x-model="q" placeholder="e.g. Leo" autocomplete="off">
+        <input id="q" type="search" x-model="q" @input.debounce.300ms="refetch()" placeholder="e.g. Leo" autocomplete="off">
       </div>
       <div class="field">
         <label for="f-project">Project</label>
-        <select id="f-project" x-model="project">
+        <select id="f-project" x-model="project" @change="refetch()">
           <option value="">All projects</option>
-          <template x-for="p in projects" :key="p.value"><option :value="p.value" x-text="p.label"></option></template>
+          <template x-for="p in projects" :key="p.value"><option :value="p.value" x-text="p.label" :selected="p.value === project"></option></template>
         </select>
       </div>
       <div class="field">
         <label for="f-manager">Manager</label>
-        <select id="f-manager" x-model="manager">
+        <select id="f-manager" x-model="manager" @change="refetch()">
           <option value="">All managers</option>
-          <template x-for="m in managers" :key="m.value"><option :value="m.value" x-text="m.label"></option></template>
+          <template x-for="m in managers" :key="m.value"><option :value="m.value" x-text="m.label" :selected="m.value === manager"></option></template>
         </select>
       </div>
       <div class="field">
         <label for="f-pace">Pace</label>
-        <select id="f-pace" x-model="pace">
+        <select id="f-pace" x-model="pace" @change="refetch()">
           <option value="">Any pace</option>
-          <template x-for="k in Ui.PACE_KEYS" :key="k"><option :value="k" x-text="Ui.PACE[k].label"></option></template>
+          <template x-for="k in Ui.PACE_KEYS" :key="k"><option :value="k" x-text="Ui.PACE[k].label" :selected="k === pace"></option></template>
         </select>
       </div>
       <div class="field" x-show="filtered" x-cloak>
@@ -71,19 +78,48 @@
       </div>
     </form>
 
-    <div class="error" role="alert" x-show="error" x-cloak x-text="error"></div>
-    <p class="muted" x-show="loading">Loading people...</p>
+    <details class="totals" x-show="projectTotals.length" x-cloak>
+      <summary x-text="`Totals by project (${projectTotals.length})`"></summary>
+      <table>
+        <caption>People per project for the current scope and filters (all paces). Select a project to filter.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Project</th>
+            <th scope="col" class="num">People</th>
+            <th scope="col" class="num">Ahead</th>
+            <th scope="col" class="num">On track</th>
+            <th scope="col" class="num">Behind</th>
+            <th scope="col" class="num">Can't tell</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="p in projectTotals" :key="p.project || '-'">
+            <tr>
+              <td><button type="button" class="btn-link" @click="filterProject(p.project)" x-text="p.project || 'Not recorded'"></button></td>
+              <td class="num" x-text="num(p.count)"></td>
+              <td class="num" x-text="num(p.by_pace.ahead)"></td>
+              <td class="num" x-text="num(p.by_pace.on_track)"></td>
+              <td class="num" x-text="num(p.by_pace.behind)"></td>
+              <td class="num" x-text="num(p.by_pace.cant_tell)"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </details>
 
-    <table x-show="!loading && cases.length" x-cloak>
+    <div class="error" role="alert" x-show="error" x-cloak x-text="error"></div>
+    <p class="muted" x-show="loading" aria-live="polite">Loading people...</p>
+
+    <table x-show="!loading && rows.length" x-cloak>
       <caption>
-        <span x-text="visible.length === cases.length ? 'Most behind first.' : `Showing ${visible.length} of ${cases.length}.`"></span>
+        <span x-text="sortKey === 'pace' && order === 'asc' ? 'Most behind first.' : 'Sorted by ' + columns.find((x) => x.key === sortKey).label.toLowerCase() + '.'"></span>
         Select a row to see the evidence. Days are working days.
       </caption>
       <thead>
         <tr>
           <template x-for="col in columns" :key="col.key">
             <th scope="col" :class="col.num ? 'num' : ''" :aria-sort="ariaSort(col.key)">
-              <button type="button" class="sort" @click="sortBy(col.key)">
+              <button type="button" class="sort" @click="sortBy(col.key)" :disabled="offline">
                 <span x-text="col.label"></span><span aria-hidden="true" x-text="sortMark(col.key)"></span>
               </button>
             </th>
@@ -91,7 +127,7 @@
         </tr>
       </thead>
       <tbody>
-        <template x-for="c in visible" :key="c.case_id">
+        <template x-for="c in rows" :key="c.case_id">
           <tr class="clickable" tabindex="0" @click="open(c)" @keydown.enter="open(c)" :aria-label="`Open ${c.employee}`">
             <td>
               <a :href="link(c)" @click.stop x-text="c.employee"></a>
@@ -125,11 +161,22 @@
         </template>
       </tbody>
     </table>
-    <p class="empty" x-show="!loading && cases.length && !visible.length" x-cloak>No people match these filters.</p>
+    <p class="empty" x-show="!loading && !error && !rows.length" x-cloak>No people match these filters.</p>
 
-    <p class="notice small" x-show="!loading && noForecast" x-cloak>
-      Offline sample data: the backend is not running, so pace, progress, target and projected dates are not available.
-      Start the backend to see them.
+    <nav class="pager" aria-label="Pages" x-show="!loading && total > 0 && !offline" x-cloak>
+      <span x-text="`Showing ${num(from)}-${num(to)} of ${num(total)}`"></span>
+      <span class="spacer"></span>
+      <label for="page-size" class="small muted">Per page</label>
+      <select id="page-size" x-model.number="limit" @change="refetch()" style="width:auto">
+        <template x-for="n in pageSizes" :key="n"><option :value="n" x-text="n" :selected="n === limit"></option></template>
+      </select>
+      <button type="button" class="btn" @click="prev()" :disabled="!hasPrev">Previous</button>
+      <button type="button" class="btn" @click="next()" :disabled="!hasNext">Next</button>
+    </nav>
+
+    <p class="notice small" x-show="!loading && offline" x-cloak>
+      Offline sample data: the backend is not running, so pace, progress, target and projected dates, paging and totals
+      are not available. Start the backend to see them.
     </p>
   </main>
 

@@ -7,7 +7,6 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/app.css">
   <script src="js/common.js"></script>
-  <!-- When the backend team adds frontend/js/api.js, load it here, before client.js -->
   <script src="js/client.js"></script>
   <script src="js/case.js"></script>
   <script defer src="js/vendor/alpine-3.14.1.min.js"></script>
@@ -45,7 +44,7 @@
 
         <!-- Top line -->
         <p class="topline" id="topline">
-          <span class="badge" :class="Ui.paceClass(c)" x-text="Ui.paceLabel(c)"></span>
+          <span class="badge" :class="Ui.paceClass(c)" x-text="c.ready_validated ? 'Validated' : Ui.paceLabel(c)"></span>
           <span x-text="topLine"></span>
         </p>
         <div class="btn-row muted small">
@@ -198,9 +197,10 @@
         <h2 id="why-h">Why</h2>
         <ul class="why-list" aria-labelledby="why-h" x-show="(c.reasons || []).length">
           <template x-for="(r, i) in (c.reasons || [])" :key="i">
-            <li>
+            <li :class="r.resolved ? 'resolved' : ''">
               <span>
-                <span x-show="r.type" class="flag-word" :class="isUrgent(r.type) ? 'urgent' : ''" x-text="r.type"></span>
+                <span x-show="r.type && !r.resolved" class="flag-word" :class="isUrgent(r.type) ? 'urgent' : ''" x-text="r.type"></span>
+                <span x-show="r.resolved" class="flag-word">Resolved</span>
                 <span x-text="r.text"></span>
               </span>
               <span class="sources">
@@ -333,6 +333,9 @@
                 Owner: <span x-text="ownerText(a)"></span>.
                 Due <span x-text="Ui.fmtDate(a.due_date)"></span>.
               </div>
+              <p class="small muted" style="margin:6px 0 0" x-show="a.still_needed === false">
+                The condition behind this follow-up is no longer present. It stays listed as it was; approve or reject it as you see fit.
+              </p>
               <p style="margin:8px 0 0">
                 <span x-text="a.reason"></span>
                 <template x-for="sid in uniqIds(a.source_ids)" :key="sid">

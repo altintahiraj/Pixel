@@ -15,11 +15,12 @@ Rules (config/agents.yaml, id "reconciler"; values in rules.yaml "status_rules")
   S4 The LLM writes only status_explanation. Status and confidence are fixed before it is called and
      are never read back from its answer. Any LLM error -> template built from the flag reasons.
 """
+from app.data import case_suffix
 from app import llm
 
 
 def _tracker_id(case: dict) -> str:
-    return f"TR-{case['case_id'][-3:]}"
+    return f"TR-{case_suffix(case['case_id'])}"
 
 
 def valid_statuses(rules: dict) -> list[str]:

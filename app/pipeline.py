@@ -2,19 +2,20 @@
 
 Order (config/agents.yaml): extractor -> validator -> readiness -> reconciler -> forecaster -> planner
 -> writer -> curator. No agent calls another; this module passes outputs along and records the trace.
-Saved user decisions (added evidence, action decisions, technical-owner validations, target adjustments)
-come from app.state. See docs/AGENT_SPEC.md.
+Inputs come from the SQLite store (app/db.py) as a "bundle" per case: the case row, its messages, the stored
+facts (the extractor ran once per message), validations, target adjustments and stored actions.
+`compute` is a pure function of a bundle; `run_case` / `run_all` load bundles; `refresh` also saves the
+stable action ids and the milestones after a change. See docs/AGENT_SPEC.md.
 """
 from datetime import date
 from functools import lru_cache
 
 import yaml
 
-from app import data, state
-from app.agents import curator, extractor, forecast, next_action, readiness, reconciler, validator, writer
+from app import data, db
+from app.agents import curator, forecast, next_action, readiness, reconciler, validator, writer
 
 SEVERITY_SCORE = {"high": 3, "medium": 2, "low": 1}
-_FACTS: dict[tuple, list[dict]] = {}
 
 
 @lru_cache
@@ -24,18 +25,6 @@ def registry() -> dict:
 
 def skills_of(agent_id: str) -> list[str]:
     return next((a["skills"] for a in registry()["agents"] if a["id"] == agent_id), [])
-
-
-def facts_for(ev: dict) -> list[dict]:
-    """Extractor output, cached per evidence id and text (the LLM is asked once per message)."""
-    key = (ev["evidence_id"], ev.get("text", ""), ev.get("date"))
-    if key not in _FACTS:
-        _FACTS[key] = extractor.extract(ev)
-    return _FACTS[key]
-
-
-def case_evidence(case_id: str, st: dict) -> list[dict]:
-    return sorted(data.evidence_for(case_id) + st["evidence"].get(case_id, []), key=lambda e: e["date"])
 
 
 def default_as_of(evidence: list[dict], rules: dict) -> str:
@@ -66,6 +55,16 @@ def _apply_validation(sugg: dict | None, v: dict | None) -> dict | None:
     return {**base, "tl_decision": decision, "validated": validated}
 
 
+def _resolve_conflicts(flags: list[dict], sugg: dict | None, v: dict | None) -> None:
+    """Fix: after a technical-owner validation the readiness CONFLICT is resolved (kept, never deleted)."""
+    related = set((sugg or {}).get("flag_ids") or [])
+    for f in flags:
+        f["status"] = "open"
+        if v and f["type"] == "CONFLICT" and (v["source_id"] in f["source_ids"] or f["flag_id"] in related):
+            f["status"] = "resolved"
+            f["resolution"] = f"Resolved by technical-owner validation ({v['source_id']})"
+
+
 def _access(facts: list[dict], evidence: list[dict], rules: dict) -> list[dict]:
     role = {e["evidence_id"]: e["from_role"] for e in evidence}
     text = {e["evidence_id"]: e.get("text", "") for e in evidence}
@@ -91,11 +90,41 @@ def _contacts(case: dict, evidence: list[dict]) -> dict:
                 kt_owner=named("KT Owner"))
 
 
-def run_case(case_id: str, as_of: str | None = None, st: dict | None = None) -> dict:
+def _merge_actions(case_id: str, generated: list[dict], stored: list[dict]) -> list[dict]:
+    """Stable action ids: an action keeps its id (and decision) while the same action is proposed again.
+    Actions no longer generated stay listed as they were (still_needed False); nothing is deleted."""
+    by_sig = {s["signature"]: s for s in stored}
+    seq = max((s["seq"] for s in stored), default=0)
+    out, seen = [], set()
+    for a in generated:
+        sig = f"{a['kind']}|{a['action']}"
+        s = by_sig.get(sig)
+        a = {**a, "signature": sig, "still_needed": True, "generated_draft": a["draft_text"]}
+        if s and sig not in seen:
+            a.update(action_id=s["action_id"], seq=s["seq"], due_date=s["due_date"] or a["due_date"], state=s["state"],
+                     draft_text=s["edited_text"] or a["draft_text"], decided_at=s["decided_at"])
+        else:
+            seq += 1
+            a.update(action_id=f"AC-{data.case_suffix(case_id)}-{seq}", seq=seq)
+        seen.add(sig)
+        out.append(a)
+    for s in stored:
+        if s["signature"] not in seen:
+            out.append(dict(action_id=s["action_id"], seq=s["seq"], signature=s["signature"], kind=s["kind"],
+                            action=s["action"], owner_role=s["owner_role"], owner_name=s["owner_name"],
+                            due_date=s["due_date"], reason=s["reason"], flag_ids=s["flag_ids"],
+                            draft_text=s["edited_text"] or s["draft_text"], generated_draft=s["draft_text"],
+                            state=s["state"], decided_at=s["decided_at"], still_needed=False,
+                            draft_source="template"))
+    return sorted(out, key=lambda a: a["seq"])
+
+
+def compute(b: dict, as_of: str | None = None, explain: bool | None = None) -> dict:
     rules = data.rules()
-    st = st if st is not None else state.load()
-    case = data.tracker()[case_id]
-    all_ev = case_evidence(case_id, st)
+    case = dict(b["case"])
+    synthetic = bool(case.pop("synthetic", 0))
+    explain = (not synthetic) if explain is None else explain
+    all_ev = sorted([data.tracker_evidence(case)] + b["evidence"], key=lambda e: e["date"])
     as_of = as_of or default_as_of(all_ev, rules)
     ev = [e for e in all_ev if e["type"] == "tracker" or e["date"] <= as_of]   # nothing from after the as-of date
     r = {**rules, "reference_date": as_of}
@@ -106,70 +135,99 @@ def run_case(case_id: str, as_of: str | None = None, st: dict | None = None) -> 
         trace.append(dict(agent=agent, name=name, skills=skills_of(agent), llm_used=llm_used, summary=summary))
 
     messages = [e for e in ev if e["type"] != "tracker"]
-    facts = [f for e in ev for f in facts_for(e)]
-    step("extractor", bool(messages), f"{len(facts)} facts from {len(messages)} messages")
+    facts = [f for e in messages for f in b["facts"].get(e["evidence_id"], [])]
+    step("extractor", bool(messages) and not synthetic,
+         f"{len(facts)} facts from {len(messages)} messages" + (" (synthetic, no LLM)" if synthetic else ""))
 
     flags, checklist = validator.validate(case, ev, facts, r)
-    step("validator", False, f"{len(flags)} flags: " + (", ".join(sorted({f['type'] for f in flags})) or "none"))
-
     sugg = readiness.assess(facts, flags, ev, r)
-    vals = [x for x in (_validation(v, ev, facts) for v in st["validations"].get(case_id, [])) if x]
-    ready = _apply_validation(sugg, vals[-1] if vals else None)
+    vals = [x for x in (_validation(v, ev, facts) for v in b["validations"]) if x]
+    latest = vals[-1] if vals else None
+    _resolve_conflicts(flags, sugg, latest)
+    open_flags = [f for f in flags if f["status"] == "open"]
+    resolved = len(flags) - len(open_flags)
+    step("validator", False, f"{len(open_flags)} open flags: " + (", ".join(sorted({f['type'] for f in open_flags})) or "none")
+         + (f"; {resolved} resolved" if resolved else ""))
+
+    ready = _apply_validation(sugg, latest)
     step("readiness", False, f"{ready['suggested_level']} ({ready['tl_decision']['state']})" if ready else "no suggestion")
 
     for_status = ready
     if ready and ready.get("validated"):
         for_status = {**ready, "suggested_level": ready["validated"]["level"], "self_reported": False,
-                      "authority": ready["validated"]["by"]}
-    status = reconciler.reconcile(case, flags, for_status, r)
+                      "authority": ready["validated"]["by"], "flag_ids": []}
+    if explain:
+        status = reconciler.reconcile(case, open_flags, for_status, r)
+    else:   # lists and synthetic people: template only, the LLM is never asked
+        st_, conf, rule = reconciler.decide(case, open_flags, for_status, r)
+        status = dict(evidence_status=st_, confidence=conf, rule=rule, explanation_source="template",
+                      status_explanation=reconciler.template_explanation(case, open_flags, for_status, st_, rule))
     step("reconciler", status.get("explanation_source") == "llm",
          f"{status['evidence_status']} ({status['confidence']}), rule {status.get('rule')}")
 
-    adjustments = st["targets"].get(case_id, [])
-    fc = forecast.forecast(case, ev, facts, flags, vals, adjustments, as_of, r)
+    fc = forecast.forecast(case, ev, facts, flags, vals, b["targets"], as_of, r)
     step("forecaster", False, f"{fc['pace']}" + (f" {fc['pace_days']}d" if fc["pace_days"] else "")
          + f", {fc['progress']['reached']}/{fc['progress']['total']} milestones")
 
-    actions = next_action.propose(case, flags, ready, r, ev, facts)
-    step("planner", False, f"{len(actions)} proposed actions")
-    actions = writer.write(actions, case)
-    step("writer", False, f"{len(actions)} drafts (template)")
-    for a in actions:
-        d = st["action_decisions"].get(a["action_id"])
-        if d:
-            a["state"] = d["state"]
-            a["decided_at"] = d["at"]
-            if d.get("edited_text"):
-                a["draft_text"] = d["edited_text"]
+    generated = writer.write(next_action.propose(case, flags, ready, r, ev, facts), case)
+    actions = _merge_actions(case["case_id"], generated, b["actions"])
+    step("planner", False, f"{sum(1 for a in actions if a['still_needed'])} actions needed")
+    step("writer", False, f"{len(generated)} drafts (template)")
 
     doc_links = curator.curate(facts, ev)
     step("curator", False, f"{len(doc_links)} document references")
 
     last_update = max(e["date"] for e in ev)
-    severity = max((SEVERITY_SCORE.get(f["severity"], 0) for f in flags), default=0)
-    return {**case, "last_update": last_update,
+    severity = max((SEVERITY_SCORE.get(f["severity"], 0) for f in open_flags), default=0)
+    evidence_out = [{k: e.get(k) for k in ("evidence_id", "case_id", "type", "from_role", "to_role", "date", "subject",
+                                           "text", "file_path", "needs_review")} for e in ev]
+    return {**case, "synthetic": synthetic, "last_update": last_update,
             "days_since_update": (date.fromisoformat(as_of) - date.fromisoformat(last_update)).days,
             **{k: status[k] for k in ("evidence_status", "confidence", "status_explanation")},
             "status_rule": status.get("rule"), "explanation_source": status.get("explanation_source"),
             "facts": facts, "access": _access(facts, ev, rules), "flags": flags, "readiness": ready,
             "contacts": _contacts(case, ev), "doc_links": doc_links, "checklist": checklist,
-            "actions": actions, "evidence": ev, "severity": severity, **fc, "trace": trace}
+            "actions": actions, "evidence": evidence_out, "severity": severity, **fc, "trace": trace}
 
 
-SUMMARY_KEYS = ("case_id", "employee", "project", "manager", "start_date", "movement", "tracker_status",
-                "evidence_status", "confidence", "flags", "days_since_update", "severity",
+def run_case(case_id: str, as_of: str | None = None, conn=None, explain: bool | None = None) -> dict:
+    if conn is None:
+        with db.session() as c:
+            return run_case(case_id, as_of, c, explain)
+    return compute(db.bundles(conn, [case_id])[case_id], as_of, explain)
+
+
+def run_all(as_of: str | None = None, conn=None, ids: list[str] | None = None, explain: bool = False) -> list[dict]:
+    if conn is None:
+        with db.session() as c:
+            return run_all(as_of, c, ids, explain)
+    return [compute(b, as_of, explain) for b in db.bundles(conn, ids).values()]
+
+
+def refresh(conn, case_id: str) -> dict:
+    """Recompute after a change and save what must stay stable: action ids and the current milestones."""
+    c = run_case(case_id, None, conn)
+    db.save_actions(conn, case_id, c["actions"])
+    db.save_milestones(conn, case_id, c["milestones"], c["as_of"])
+    return c
+
+
+def refresh_all(conn, ids: list[str] | None = None) -> None:
+    for c in run_all(None, conn, ids):
+        db.save_actions(conn, c["case_id"], c["actions"])
+        db.save_milestones(conn, c["case_id"], c["milestones"], c["as_of"])
+
+
+SUMMARY_KEYS = ("case_id", "employee", "project", "manager", "role", "synthetic", "start_date", "movement",
+                "tracker_status", "evidence_status", "confidence", "flags", "days_since_update", "severity",
                 "as_of", "target_date", "target_source", "progress", "pace", "pace_days", "pace_severity",
-                "pace_self_reported", "projected_ready_date", "suggested_adjustment", "ready_validated")
+                "pace_self_reported", "projected_ready_date", "suggested_adjustment", "ready_validated",
+                "validated_level", "validated_date")
 
 
 def summary(c: dict) -> dict:
     return {**{k: c.get(k) for k in SUMMARY_KEYS},
-            "open_actions": sum(1 for a in c["actions"] if a["state"] == "proposed")}
-
-
-def run_all(as_of: str | None = None, st: dict | None = None) -> list[dict]:
-    st = st if st is not None else state.load()
-    return [run_case(cid, as_of, st) for cid in data.tracker()]
+            "open_actions": sum(1 for a in c["actions"] if a["state"] == "proposed" and a["still_needed"])}
 
 
 def changes(before: dict, after: dict) -> list[str]:
@@ -179,10 +237,11 @@ def changes(before: dict, after: dict) -> list[str]:
     for a in after["access"]:
         if old.get(a["system"]) != a["state"]:
             out.append(f"access.{a['system']}")
-    sig = lambda fs: sorted((f["type"], f["reason"]) for f in fs)  # noqa: E731
+    sig = lambda fs: sorted((f["type"], f["reason"], f["status"]) for f in fs)  # noqa: E731
     if sig(before["flags"]) != sig(after["flags"]):
         out.append("flags")
-    if [(a["action"], a["reason"]) for a in before["actions"]] != [(a["action"], a["reason"]) for a in after["actions"]]:
+    act = lambda c: [(a["action"], a["reason"], a["still_needed"]) for a in c["actions"]]  # noqa: E731
+    if act(before) != act(after):
         out.append("actions")
     for k in ("evidence_status", "confidence", "status_explanation", "pace", "pace_days", "projected_ready_date"):
         if before.get(k) != after.get(k):

@@ -65,12 +65,14 @@
       return PACE[c.pace] ? c.pace : 'cant_tell';
     },
     paceLabel: (c) => (Ui.hasPace(c) ? PACE[Ui.paceKey(c)].label : 'Not available'),
-    paceClass: (c) => PACE[Ui.paceKey(c)].cls,
+    paceClass: (c) => (c && c.ready_validated ? 'pace-good' : PACE[Ui.paceKey(c)].cls),
     // Badge text with days, e.g. "Clearly behind 3d" (d = working days), "On track · self-reported"
     // (progress only the employee reports: capped at on track until the technical owner validates it).
     // "Not available" when the data has no forecast at all (offline sample data).
     paceText(c) {
       if (!Ui.hasPace(c)) return 'Not available';
+      // Readiness validated by the technical owner: the exact level and date, e.g. "Ready with Support, 13 Oct 2026".
+      if (c.ready_validated && c.validated_level) return `${c.validated_level}, ${Ui.fmtDate(c.validated_date)}`;
       const k = Ui.paceKey(c);
       const days = c && c.pace_days ? ` ${c.pace_days}d` : '';
       return PACE[k].label + (k === 'ahead' || k === 'slightly' || k === 'clearly' ? days : '')
