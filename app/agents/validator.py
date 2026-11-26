@@ -16,6 +16,9 @@ Each rule below is one numbered check; the rule number appears in docs/AGENT_SPE
   V10 readiness claimed but no readiness date            -> MISSING
   V11 progress claimed only by the tracker               -> MISSING
   V12 start date passed but still pre-onboarding         -> MISSING
+
+Before any check, only the most recent access_state per system and request_open per subject
+count (see current_facts); older ones are history and raise no flags.
 """
 from datetime import date, timedelta
 
@@ -33,7 +36,32 @@ def working_days_between(a: date, b: date) -> int:
     return n
 
 
+LATEST_ONLY = ("access_state", "request_open")   # one current fact per subject; older ones are history
+
+
+def current_facts(facts: list[dict], evidence: list[dict]) -> list[dict]:
+    """Drop superseded access_state / request_open facts.
+
+    For each (type, subject) only the most recent fact counts: latest date, then latest evidence
+    (in evidence order), then latest position within that evidence. Older facts stay in the case
+    history but raise no flags. Other fact types are returned unchanged, in their original order.
+    """
+    order = {e["evidence_id"]: i for i, e in enumerate(evidence)}
+    ev_date = {e["evidence_id"]: e["date"] for e in evidence}
+    latest: dict[tuple, tuple] = {}
+    for i, f in enumerate(facts):
+        if f["type"] not in LATEST_ONLY:
+            continue
+        key = (f["type"], f["subject"].strip().lower())
+        rank = (f.get("date") or ev_date.get(f["source_id"], ""), order.get(f["source_id"], -1), i)
+        if key not in latest or rank > latest[key][0]:
+            latest[key] = (rank, i)
+    keep = {i for _, i in latest.values()}
+    return [f for i, f in enumerate(facts) if f["type"] not in LATEST_ONLY or i in keep]
+
+
 def validate(case: dict, evidence: list[dict], facts: list[dict], rules: dict) -> tuple[list[dict], list[dict]]:
+    facts = current_facts(facts, evidence)
     today = _d(rules["reference_date"])
     th = rules["thresholds"]
     sev = rules["flag_severity"]
