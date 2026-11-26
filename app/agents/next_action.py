@@ -29,6 +29,7 @@ Rules (config/agents.yaml, id "planner"; values in rules.yaml "planner", "thresh
 Every card is "proposed": nothing is sent or changed until a human approves it. draft_text is a fixed
 template here; the Follow-up Writer replaces it with an LLM draft.
 """
+from app.data import case_suffix
 from datetime import date, timedelta
 
 
@@ -88,7 +89,7 @@ def propose(case: dict, flags: list[dict], readiness: dict | None, rules: dict,
             else rules["thresholds"]["default_action_due_working_days"]
         reason = "; ".join(f["reason"].rstrip(".") for f in group)
         actions.append(dict(
-            action_id=f"AC-{case['case_id'][-3:]}-{len(actions) + 1}", action=action,
+            action_id=f"AC-{case_suffix(case['case_id'])}-{len(actions) + 1}", action=action,
             owner_role=owner_role, owner_name=owner_name,
             due_date=add_working_days(start, days).isoformat(), reason=reason,
             flag_ids=[f["flag_id"] for f in group],

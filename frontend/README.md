@@ -56,9 +56,9 @@ To reset offline changes (approvals, saved evidence), run `PixelClient.resetMock
 falls back to the offline sample data when the backend is not there (network error, or a 404 "Not Found" for the route).
 Backend errors such as 400 details or an unknown case are shown to the user, never hidden by the fallback.
 
-When the backend team wants `js/api.js` used, expose it as `window.api` and add `<script src="js/api.js"></script>`
-**before** `js/client.js` in the 3 HTML files. `client.js` then delegates to `window.api.<function>` for: `getMeta, getCases, getCase, getAudit,
-previewEvidence, saveEvidence, decideAction, setTarget, recordValidation`. If their function names differ, only `client.js` changes.
+`client.js` is the only gateway to the backend (`getMeta, getCasePage, getCases, getCase, getAudit, previewEvidence,
+saveEvidence, decideAction, setTarget, recordValidation`). The portfolio pages through `GET /api/cases` with
+`limit/offset`, filters and sort; totals come from the `X-Total-Count` and `X-Totals` response headers.
 
 ## Base data contract (from `data/mock_api.json`; forecast and validation fields are listed above)
 Example values of the older shape: `mock/mock_api.json`.

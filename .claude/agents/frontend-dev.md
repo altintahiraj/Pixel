@@ -10,9 +10,9 @@ Stack: plain HTML + Tailwind (CDN) + Alpine.js. No build step, no React.
 
 Rules:
 - Only edit files in `frontend/`.
-- Call the backend only through `frontend/js/api.js`. Data shapes are in `data/mock_api.json`.
+- Call the backend only through `frontend/js/client.js`. Data shapes are in `data/mock_api.json` plus the forecast fields in CLAUDE.md.
 - "Receipts": every status, flag and fact shows a source icon; clicking it scrolls to that evidence and highlights the quote.
-- Colours: green = Ready; amber = Partially Ready, Ready with Support, Shadowing; red = Blocked; grey = Can't judge yet.
+- Colours only for meaning: green = ahead / on track (or validated ready); amber = slightly behind; red = clearly behind or blocked; grey = can't tell. Always with words.
 - "Evidence says" must look more important than "Tracker says" (tracker in muted grey).
 - MISSING chips are calm; BLOCKED and UNANSWERED are the urgent ones.
 - Show "Demo mode: AI responses are cached" when `/api/meta` returns `mock_mode: true`.

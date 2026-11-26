@@ -79,7 +79,9 @@ def test_validation_reaches_final_milestone_and_is_audited():
     assert m5["status"] == "reached" and m5["source_ids"] == ["EV-003"]
     assert c["readiness"]["validated"]["by"] == "Technical Lead"
     assert c["readiness"]["tl_decision"]["state"] == "confirmed"
-    assert not any(a["kind"] == "confirm_readiness" for a in c["actions"]), "nothing left to ask the Technical Lead"
+    ask = [a for a in c["actions"] if a["kind"] == "confirm_readiness"]
+    assert ask and all(a["state"] == "proposed" and not a["still_needed"] for a in ask), \
+        "nothing left to ask the Technical Lead; the action stays listed as it was"
     assert client.get("/api/cases/ONB-005/audit").json()[-1]["event"] == "validation_recorded"
 
 

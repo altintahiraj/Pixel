@@ -3,14 +3,24 @@ import copy
 
 import pytest
 
-from app import data, pipeline, state
+from app import data, db, pipeline
 from app.agents import forecast
 from app.agents.forecast import shift_working_days
 from datetime import date
 
 
-def run(cid, as_of=None, st=None):
-    return pipeline.run_case(cid, as_of, st or state.load())
+def run(cid, as_of=None):
+    return pipeline.run_case(cid, as_of)
+
+
+def validate(cid, level, source_id):
+    with db.session() as conn:
+        db.add_validation(conn, cid, level, source_id, None)
+
+
+def adjust(cid, new_date, reason):
+    with db.session() as conn:
+        db.add_target(conn, cid, new_date, None, reason)
 
 
 def ms(c):
@@ -74,9 +84,8 @@ def test_f2_technical_lead_claim_alone_does_not_reach_m5():
 
 
 def test_f2_recorded_validation_reaches_m5_with_its_receipt():
-    st = state.load()
-    st["validations"]["ONB-005"] = [dict(level="Ready with Support", source_id="EV-003", note=None, at="x", by="Business Owner")]
-    c = run("ONB-005", st=st)
+    validate("ONB-005", "Ready with Support", "EV-003")
+    c = run("ONB-005")
     m5 = ms(c)["M5"]
     assert m5["status"] == "reached" and m5["source_ids"] == ["EV-003"] and m5["level"] == "Ready with Support"
     assert m5["quote"] in next(e["text"] for e in c["evidence"] if e["evidence_id"] == "EV-003")
@@ -190,9 +199,8 @@ def test_f8_suggestion_is_proposed_and_target_unchanged():
 
 def test_f8_accepting_the_suggestion_rebaselines_the_plan():
     suggested = run("ONB-002")["suggested_adjustment"]["new_date"]
-    st = state.load()
-    st["targets"]["ONB-002"] = [dict(new_date=suggested, reason="Access delay accepted")]
-    c = run("ONB-002", st=st)
+    adjust("ONB-002", suggested, "Access delay accepted")
+    c = run("ONB-002")
     assert c["target_date"] == suggested and c["target_source"] == "adjusted"
     assert c["suggested_adjustment"] is None and c["projected_ready_date"] == suggested
     assert ms(c)["M1"]["expected_date"] == "2026-10-14", "expected dates move with the target (3 working days)"
@@ -200,23 +208,20 @@ def test_f8_accepting_the_suggestion_rebaselines_the_plan():
 
 
 def test_f2_validation_below_ready_marks_m5_but_does_not_drive_pace():
-    st = state.load()
-    st["validations"]["ONB-005"] = [dict(level="Partially Ready", source_id="EV-003", note=None, at="x", by="Business Owner")]
-    c = run("ONB-005", st=st)
+    validate("ONB-005", "Partially Ready", "EV-003")
+    c = run("ONB-005")
     assert ms(c)["M5"]["status"] == "reached" and not c["ready_validated"]
     plain = run("ONB-005")
     assert (c["pace"], c["pace_days"], c["projected_ready_date"]) == (plain["pace"], plain["pace_days"], plain["projected_ready_date"])
 
 
 def test_f2_validation_at_a_ready_level_ends_the_forecast():
-    st = state.load()
-    st["validations"]["ONB-005"] = [dict(level="Ready with Support", source_id="EV-003", note=None, at="x", by="Business Owner")]
-    c = run("ONB-005", st=st)
+    validate("ONB-005", "Ready with Support", "EV-003")
+    c = run("ONB-005")
     assert c["ready_validated"] and c["projected_ready_date"] == "2026-10-13"
     assert any(r["text"].startswith("Readiness validated: Ready with Support") for r in c["reasons"])
 
 
 def test_f3_target_reason_is_exposed():
-    st = state.load()
-    st["targets"]["ONB-002"] = [dict(new_date="2026-12-18", reason="Access delay accepted")]
-    assert run("ONB-002", st=st)["target_reason"] == "Access delay accepted"
+    adjust("ONB-002", "2026-12-18", "Access delay accepted")
+    assert run("ONB-002")["target_reason"] == "Access delay accepted"

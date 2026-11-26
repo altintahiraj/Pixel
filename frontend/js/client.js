@@ -2,14 +2,10 @@
  * client.js - the single data gateway used by every Pixel screen.
  *
  * Order of preference for each call:
- *   1. The team's frontend/js/api.js (window.api.<fn>) when it is loaded and has the function.
- *   2. The real REST endpoint (backend, DATA_SOURCE=pipeline). Every forecast value, target change,
+ *   1. The real REST endpoint (backend, DATA_SOURCE=pipeline). Every forecast value, target change,
  *      validation and decision comes from and is stored by the backend.
- *   3. Offline sample data (frontend/mock/mock_api.json) only when there is no backend. It has no forecast
+ *   2. Offline sample data (frontend/mock/mock_api.json) only when there is no backend. It has no forecast
  *      fields, so the screens show those parts as "Not available"; nothing is computed here.
- *
- * When the backend team ships api.js, add <script src="js/api.js"></script> before this file
- * on each page. Nothing else in the screens needs to change.
  *
  * Load order on every page: js/common.js (Ui date helpers), then this file.
  */
@@ -59,9 +55,8 @@
     return json;
   }
 
-  // Try team api.js, then REST; when the backend is not there (network error or no such route), use the mock.
+  // Try REST; when the backend is not there (network error or no such route), use the mock.
   async function call(fnName, args, method, path, body, mockFn) {
-    if (window.api && typeof window.api[fnName] === 'function') return window.api[fnName](...args);
     if (!usingMock) {
       try { return await rest(method, path, body); }
       catch (e) {
@@ -175,6 +170,37 @@
       const q = asOf ? `?as_of=${encodeURIComponent(asOf)}` : '';
       const rows = await call('getCases', [asOf], 'GET', `/api/cases${q}`, null, () => clone(mock['GET /api/cases']));
       return rows.map((r) => Object.assign({}, r, { forecast_available: hasForecast(r) }));
+    },
+
+    // One page of people, filtered, sorted and counted by the backend.
+    // params: { as_of, limit, offset, project, manager, pace, q, synthetic, sort, order } (empty values are left out;
+    // project / manager "-" = not recorded; pace also accepts "slightly" / "clearly").
+    // Returns { rows, total, totals: { by_pace, by_project: [{ project, count, by_pace }] } } from the
+    // X-Total-Count and X-Totals headers. Offline sample data: the 10 cases, no forecast, no totals.
+    getCasePage: async (params) => {
+      const qs = new URLSearchParams();
+      Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+      if (!usingMock) {
+        let r = null;
+        try { r = await fetch(`/api/cases?${qs}`); } catch (e) { r = null; }      // network error: no backend
+        if (r) {
+          const json = await r.json().catch(() => null);
+          if (r.ok && Array.isArray(json)) {
+            return {
+              rows: json.map((row) => Object.assign({}, row, { forecast_available: hasForecast(row) })),
+              total: Number(r.headers.get('X-Total-Count') || json.length),
+              totals: JSON.parse(r.headers.get('X-Totals') || 'null'),
+            };
+          }
+          const detail = detailText(json && json.detail);
+          const noRoute = r.ok || r.status === 405 || (r.status === 404 && (!json || detail === 'Not Found'));
+          if (!noRoute) throw new Error(detail || `HTTP ${r.status} on GET /api/cases`);
+        }
+        usingMock = true;
+      }
+      await loadMock();
+      const rows = clone(mock['GET /api/cases']).map((row) => Object.assign({}, row, { forecast_available: false }));
+      return { rows, total: rows.length, totals: null };
     },
 
     getCase: (id, asOf) => call('getCase', [id, asOf], 'GET', `/api/cases/${id}${asOf ? `?as_of=${encodeURIComponent(asOf)}` : ''}`, null, () => {

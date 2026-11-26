@@ -183,3 +183,15 @@ details.trace { margin-top: 32px; }
 dl.pairs { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0; }
 dl.pairs dt { color: var(--muted); }
 dl.pairs dd { margin: 0; }
+
+/* ---------- resolved reasons, scope toggle, pagination, project totals ---------- */
+.why-list li.resolved { color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-size: 15px; padding: 7px 14px; border: 0; background: #fff; color: var(--text); cursor: pointer; }
+.seg button + button { border-left: 1px solid #d1d5db; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.pager { display: flex; align-items: center; gap: 12px; margin: 16px 0; font-size: 15px; }
+.pager .spacer { flex: 1; }
+details.totals { margin: 8px 0 20px; }
+details.totals summary { cursor: pointer; color: var(--accent); font-size: 15px; }
+details.totals table { margin-top: 10px; max-width: 760px; }

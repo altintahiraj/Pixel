@@ -83,6 +83,18 @@ function caseView() {
       const target = Ui.fmtDate(c.target_date);
       const tail = proj ? ` Projected ready ${proj}, target ${target}.` : (target ? ` Target ${target}.` : '');
       const days = c.pace_days ? Ui.plural(c.pace_days, 'working day') : '';
+      const v = this.validated;
+      // Validated by the technical owner: say the exact level and date first.
+      if (c.ready_validated && c.validated_level) {
+        return `Validated ready: ${c.validated_level}, ${Ui.fmtDate(c.validated_date)}`
+          + (v && v.by ? `, by the ${v.by}.` : '.') + (target ? ` Target ${target}.` : '');
+      }
+      const lead = c.validated_level ? `Validated level: ${c.validated_level}, ${Ui.fmtDate(c.validated_date)}. ` : '';
+      return lead + this.paceSentence(days, tail);
+    },
+    paceSentence(days, tail) {
+      const c = this.c;
+      const target = Ui.fmtDate(c.target_date);
       switch (this.paceKey) {
         case 'clearly':
         case 'slightly': return (days ? `Behind by ${days}.` : 'Behind.') + tail;
@@ -212,7 +224,7 @@ function caseView() {
     },
 
     // ---------- follow-ups ----------
-    get openCount() { return (this.c.actions || []).filter((a) => a.state === 'proposed').length; },
+    get openCount() { return (this.c.actions || []).filter((a) => a.state === 'proposed' && a.still_needed !== false).length; },
     ownerText(a) { return a.owner_name ? `${a.owner_name} (${a.owner_role})` : a.owner_role; },
     startEdit(a) { this.editing[a.action_id] = this.edited[a.action_id] ?? a.draft_text ?? ''; },
     cancelEdit(a) { delete this.editing[a.action_id]; },

@@ -72,7 +72,7 @@ pytest -q                          # must stay green
 | --- | --- | --- |
 | Evidence Extractor | `app/agents/extractor.py` | Done, tested (E1-E5) |
 | Validator | `app/agents/validator.py` | Done, tested (V1-V12; latest access state per system) |
-| Readiness Assessor | `app/agents/readiness.py` | Done, tested (R1-R4) |
+| Readiness Assessor | `app/agents/readiness.py` | Done, tested (R1-R5) |
 | Status Reconciler | `app/agents/reconciler.py` | Done, tested (S1-S4) |
 | Progress Forecaster | `app/agents/forecast.py` | Done, tested (F1-F8) |
 | Next-Action Planner | `app/agents/next_action.py` | Done, tested (P1-P3) |
@@ -87,9 +87,18 @@ Pipeline order: Extractor → Validator → Readiness → Reconciler → Forecas
 
 - `DATA_SOURCE=pipeline` (default): every endpoint runs the agents. `DATA_SOURCE=mock` serves the frozen
   `data/mock_api.json`. A `.env` value wins over the default, so set `DATA_SOURCE=pipeline` there too.
-- Saved decisions (added evidence, action decisions, technical-owner validations, target adjustments, audit)
-  live in `data/state.json` (git-ignored; `PIXEL_STATE` overrides the path). SQLite comes later.
-- Tests run the pipeline offline (`tests/conftest.py`: `LLM_PROVIDER=mock`, a throwaway state file).
+- Store: SQLite via `app/db.py` (standard library `sqlite3`), file `data/pixel.db` (git-ignored; `PIXEL_DB`
+  overrides). Tables: cases, evidence, facts, milestones, target_adjustments, validations, actions, audit_log.
+  Created on first use with the 10 real cases (facts extracted once and stored). `python scripts/seed.py` adds
+  1000 synthetic people (`--synthetic N`, `--seed`, `--reset`); they have `synthetic = 1`, no LLM is ever called
+  for them, and every fact quote is a sentence of its message text.
+- Uploaded message files go to `data/uploads/` (git-ignored); only the text and metadata are in the database.
+  Project documents are stored as folder references only.
+- Actions keep stable ids: the same proposed action keeps its id and decision; an action that is no longer
+  generated stays listed as it was (`still_needed: false`). Nothing is deleted.
+- After a technical-owner validation the related CONFLICT flag gets `status: "resolved"` and
+  `resolution: "Resolved by technical-owner validation (<source_id>)"`; it stays in the case. Follow-ups stay proposed.
+- Tests run offline (`tests/conftest.py`: `LLM_PROVIDER=mock`, a fresh copy of a template database per test).
 
 ## Progress Forecaster (`app/agents/forecast.py`, rules only)
 
@@ -115,6 +124,12 @@ pace_self_reported, projected_ready_date, milestones, reasons, suggested_adjustm
 
 - `GET /api/cases?as_of=YYYY-MM-DD`, `GET /api/cases/{id}?as_of=`: default as-of is the scenario date, or the
   latest evidence date when newer. Evidence after the as-of date is ignored.
+- `GET /api/cases` also takes `limit, offset, project, manager` (`-` = not recorded), `pace` (ahead, on_track,
+  behind, cant_tell, slightly, clearly), `q`, `synthetic` (true/false), `sort` (most_behind default, name, project,
+  target, projected, progress) and `order`. The body stays a list (contract); `X-Total-Count` and `X-Totals`
+  (JSON: total, all, by_pace, by_project) are response headers. Under 1 second for 1,000 people (tested).
+- `POST /api/cases/{id}/evidence/upload?filename=&from_role=&date=` with the raw text file as the body
+  (.txt, .eml, .md, up to 1 MB).
 - `POST /api/cases/{id}/target {new_date, reason}`: 400 without a reason; stored and audited.
 - `POST /api/cases/{id}/validation {level, source_id, note}`: `source_id` must be evidence of that case from a
   Technical Lead or Technical Manager; marks M5 reached with that receipt and settles readiness; audited.
@@ -124,6 +139,5 @@ pace_self_reported, projected_ready_date, milestones, reasons, suggested_adjustm
 
 ## Next
 
-- Frontend: record technical-owner validation; show "self-reported" and "No evidence"; drop client-side placeholders.
-- Follow-up Writer with the LLM (template stays as the fallback). SQLite for state. Update `docs/AGENT_SPEC.md`.
-- Readiness R5: a lone Line Manager "Ready" claim is still suggested as "Ready"; cap it below "Ready".
+- Follow-up Writer with the LLM (template stays as the fallback). Update `docs/AGENT_SPEC.md` (SQLite, R5,
+  conflict resolution, stable actions, synthetic data). An upload control in the UI.

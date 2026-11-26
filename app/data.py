@@ -37,9 +37,14 @@ def requirements() -> dict:
     return json.loads((DATA / "requirements.json").read_text(encoding="utf-8"))
 
 
+def case_suffix(case_id: str) -> str:
+    """Id suffix for tracker, flag and action ids: ONB-002 -> 002, SYN-0002 -> 0002 (never collide)."""
+    return case_id.split("-", 1)[-1]
+
+
 def tracker_evidence(case: dict) -> dict:
     """The tracker row itself, as an evidence item (the weakest source)."""
-    return dict(evidence_id=f"TR-{case['case_id'][-3:]}", case_id=case["case_id"], type="tracker",
+    return dict(evidence_id=f"TR-{case_suffix(case['case_id'])}", case_id=case["case_id"], type="tracker",
                 from_role="Tracker", to_role=None, date=case["last_update"], subject="Tracker row",
                 text=f"Status: {case['tracker_status']}. Project: {case['project'] or '-'}. "
                      f"Manager: {case['manager'] or '-'}. Start: {case['start_date']}. Movement: {case['movement']}.")
