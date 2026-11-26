@@ -1,0 +1,2627 @@
+{
+ "GET /api/meta": {
+  "reference_date": "2026-10-14",
+  "mock_mode": true,
+  "provider": "mock (cached)"
+ },
+ "GET /api/cases": [
+  {
+   "case_id": "ONB-001",
+   "employee": "Mila Rowan",
+   "project": "Aurora",
+   "start_date": "2026-10-05",
+   "movement": "New Hire",
+   "tracker_status": "Shadowing",
+   "evidence_status": "Can't judge yet",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-001"
+     ]
+    }
+   ],
+   "days_since_update": 1,
+   "open_actions": 1
+  },
+  {
+   "case_id": "ONB-002",
+   "employee": "Leo Marin",
+   "project": "Nimbus",
+   "start_date": "2026-10-07",
+   "movement": "Reallocation",
+   "tracker_status": "Access Pending",
+   "evidence_status": "Blocked",
+   "confidence": "high",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-002"
+     ]
+    },
+    {
+     "type": "BLOCKED",
+     "reason": "Orion Portal awaiting application-owner approval (requested 7 days ago)",
+     "source_ids": [
+      "EV-002"
+     ],
+     "quote": "Orion Portal is still awaiting application-owner approval"
+    },
+    {
+     "type": "BLOCKED",
+     "reason": "Helix Service Desk not provisioned (requested 7 days ago)",
+     "source_ids": [
+      "EV-002"
+     ],
+     "quote": "Helix Service Desk has not yet been provisioned"
+    }
+   ],
+   "days_since_update": 0,
+   "open_actions": 2
+  },
+  {
+   "case_id": "ONB-003",
+   "employee": "Nora Venn",
+   "project": null,
+   "start_date": "2026-09-28",
+   "movement": "New Hire",
+   "tracker_status": "On Track",
+   "evidence_status": "Can't judge yet",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-003"
+     ]
+    },
+    {
+     "type": "MISSING",
+     "reason": "No project assigned",
+     "source_ids": [
+      "TR-003"
+     ],
+     "quote": "Project: -"
+    },
+    {
+     "type": "STALE",
+     "reason": "No update for 14 days",
+     "source_ids": [
+      "TR-003"
+     ],
+     "quote": "Last update: 2026-09-30"
+    }
+   ],
+   "days_since_update": 14,
+   "open_actions": 2
+  },
+  {
+   "case_id": "ONB-004",
+   "employee": "Aron Bell",
+   "project": "Helios",
+   "start_date": "2026-10-01",
+   "movement": "Reallocation",
+   "tracker_status": "KT Started",
+   "evidence_status": "Can't judge yet",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-004"
+     ]
+    },
+    {
+     "type": "MISSING",
+     "reason": "No Line Manager assigned",
+     "source_ids": [
+      "TR-004"
+     ],
+     "quote": "Manager: -"
+    }
+   ],
+   "days_since_update": 3,
+   "open_actions": 1
+  },
+  {
+   "case_id": "ONB-005",
+   "employee": "Eva Stone",
+   "project": "Orion",
+   "start_date": "2026-09-21",
+   "movement": "New Hire",
+   "tracker_status": "Ready with Support",
+   "evidence_status": "Ready with Support",
+   "confidence": "medium",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-005"
+     ]
+    },
+    {
+     "type": "CONFLICT",
+     "reason": "Technical Lead says Ready with Support; Line Manager says onboarding closed. Technical Lead wins.",
+     "source_ids": [
+      "EV-003",
+      "EV-004"
+     ],
+     "quote": "The Line Manager considers onboarding closed"
+    }
+   ],
+   "days_since_update": 1,
+   "open_actions": 2
+  },
+  {
+   "case_id": "ONB-006",
+   "employee": "Noah Lane",
+   "project": "Atlas",
+   "start_date": "2026-10-12",
+   "movement": "New Hire",
+   "tracker_status": "Pre-Onboarding",
+   "evidence_status": "Can't judge yet",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-006"
+     ]
+    },
+    {
+     "type": "MISSING",
+     "reason": "Start date passed but still Pre-Onboarding: onboarding start not confirmed",
+     "source_ids": [
+      "TR-006"
+     ],
+     "quote": "Status: Pre-Onboarding"
+    }
+   ],
+   "days_since_update": 2,
+   "open_actions": 1
+  },
+  {
+   "case_id": "ONB-007",
+   "employee": "Iris Moon",
+   "project": "Nova",
+   "start_date": "2026-09-15",
+   "movement": "Reallocation",
+   "tracker_status": "On Track",
+   "evidence_status": "Can't judge yet",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-007"
+     ]
+    },
+    {
+     "type": "STALE",
+     "reason": "No update for 24 days",
+     "source_ids": [
+      "TR-007"
+     ],
+     "quote": "Last update: 2026-09-20"
+    },
+    {
+     "type": "MISSING",
+     "reason": "Access expected by 27 Sep, never confirmed",
+     "source_ids": [
+      "EV-007"
+     ],
+     "quote": "access expected next week"
+    }
+   ],
+   "days_since_update": 24,
+   "open_actions": 1
+  },
+  {
+   "case_id": "ONB-008",
+   "employee": "Theo Park",
+   "project": "Pulse",
+   "start_date": "2026-10-03",
+   "movement": "New Hire",
+   "tracker_status": "Blocked",
+   "evidence_status": "Can't judge yet",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-008"
+     ]
+    },
+    {
+     "type": "MISSING",
+     "reason": "Tracker says Blocked but no blocker reason or owner recorded",
+     "source_ids": [
+      "TR-008"
+     ],
+     "quote": "Status: Blocked"
+    }
+   ],
+   "days_since_update": 0,
+   "open_actions": 1
+  },
+  {
+   "case_id": "ONB-009",
+   "employee": "Lina West",
+   "project": null,
+   "start_date": "2026-10-06",
+   "movement": "Reallocation",
+   "tracker_status": "KT Started",
+   "evidence_status": "Can't judge yet",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-009"
+     ]
+    },
+    {
+     "type": "MISSING",
+     "reason": "No project assigned",
+     "source_ids": [
+      "TR-009"
+     ],
+     "quote": "Project: -"
+    },
+    {
+     "type": "UNANSWERED",
+     "reason": "Request to Technical Manager unanswered for 6 days (4 working days)",
+     "source_ids": [
+      "EV-005"
+     ],
+     "quote": "No response recorded as of 14 Oct 2026"
+    }
+   ],
+   "days_since_update": 5,
+   "open_actions": 1
+  },
+  {
+   "case_id": "ONB-010",
+   "employee": "Owen Hart",
+   "project": "Vega",
+   "start_date": "2026-09-29",
+   "movement": "New Hire",
+   "tracker_status": "Partially Ready",
+   "evidence_status": "Ready with Support",
+   "confidence": "low",
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-010"
+     ]
+    },
+    {
+     "type": "MISSING",
+     "reason": "No date for the final readiness review",
+     "source_ids": [
+      "EV-006"
+     ],
+     "quote": "I have not yet received a date for the final readiness review"
+    }
+   ],
+   "days_since_update": 0,
+   "open_actions": 1
+  }
+ ],
+ "GET /api/cases/ONB-001": {
+  "record": {
+   "case_id": "ONB-001",
+   "employee": "Mila Rowan",
+   "start_date": "2026-10-05",
+   "movement": "New Hire",
+   "project": "Aurora",
+   "manager": "Jon Vale",
+   "tracker_status": "Shadowing",
+   "last_update": "2026-10-13"
+  },
+  "contacts": {
+   "line_manager": "Jon Vale",
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-001",
+    "case_id": "ONB-001",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-13",
+    "subject": "Tracker row ONB-001",
+    "text": "Employee: Mila Rowan. Start: 2026-10-05. Movement: New Hire. Project: Aurora. Manager: Jon Vale. Status: Shadowing. Last update: 2026-10-13."
+   }
+  ],
+  "facts": [],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-001"
+    ]
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-10-05, New Hire.",
+    "source_ids": [
+     "TR-001"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Aurora; exact role not recorded.",
+    "source_ids": [
+     "TR-001"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-001"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   }
+  ],
+  "evidence_status": "Can't judge yet",
+  "status_explanation": "Tracker says Shadowing, but no email, check-in or KT update confirms it.",
+  "confidence": "low",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-001",
+    "case_id": "ONB-001",
+    "action": "Ask Line Manager for a KT update with observed activities",
+    "owner_role": "Line Manager",
+    "owner_name": "Jon Vale",
+    "due_date": "2026-10-16",
+    "reason": "Status has no supporting evidence.",
+    "draft_text": "To: Jon Vale\nSubject: Mila Rowan - KT update needed\n\nHello,\n\nThe tracker shows Mila as Shadowing, but we have no KT update confirming it. Could you share which activities she has observed so far and name her Technical Lead / KT Owner?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "TR-001"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": null,
+  "days_since_update": 1
+ },
+ "GET /api/cases/ONB-002": {
+  "record": {
+   "case_id": "ONB-002",
+   "employee": "Leo Marin",
+   "start_date": "2026-10-07",
+   "movement": "Reallocation",
+   "project": "Nimbus",
+   "manager": "Sara Neri",
+   "tracker_status": "Access Pending",
+   "last_update": "2026-10-14"
+  },
+  "contacts": {
+   "line_manager": "Sara Neri",
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-002",
+    "case_id": "ONB-002",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-14",
+    "subject": "Tracker row ONB-002",
+    "text": "Employee: Leo Marin. Start: 2026-10-07. Movement: Reallocation. Project: Nimbus. Manager: Sara Neri. Status: Access Pending. Last update: 2026-10-14."
+   },
+   {
+    "evidence_id": "EV-001",
+    "case_id": "ONB-002",
+    "type": "email",
+    "from_role": "Project Manager",
+    "to_role": "Access Support",
+    "date": "2026-10-07",
+    "subject": "Access request: Leo Marin",
+    "text": "Please create Leo's Nova VPN, Orion Portal and Helix Service Desk accounts before his project start. Project code: NIM-482."
+   },
+   {
+    "evidence_id": "EV-002",
+    "case_id": "ONB-002",
+    "type": "email",
+    "from_role": "Access Support",
+    "to_role": "Project Manager",
+    "date": "2026-10-14",
+    "subject": "Delayed account: Leo Marin",
+    "text": "Nova VPN is active. Orion Portal is still awaiting application-owner approval. Helix Service Desk has not yet been provisioned."
+   }
+  ],
+  "facts": [
+   {
+    "fact_id": "F-001",
+    "case_id": "ONB-002",
+    "source_id": "EV-001",
+    "type": "access_state",
+    "subject": "Nova VPN",
+    "value": "requested",
+    "quote": "Please create Leo's Nova VPN, Orion Portal and Helix Service Desk accounts before his project start",
+    "date": "2026-10-07"
+   },
+   {
+    "fact_id": "F-002",
+    "case_id": "ONB-002",
+    "source_id": "EV-002",
+    "type": "access_state",
+    "subject": "Nova VPN",
+    "value": "usable",
+    "quote": "Nova VPN is active",
+    "date": "2026-10-14"
+   },
+   {
+    "fact_id": "F-003",
+    "case_id": "ONB-002",
+    "source_id": "EV-002",
+    "type": "access_state",
+    "subject": "Orion Portal",
+    "value": "approved_pending",
+    "quote": "Orion Portal is still awaiting application-owner approval",
+    "date": "2026-10-14"
+   },
+   {
+    "fact_id": "F-004",
+    "case_id": "ONB-002",
+    "source_id": "EV-002",
+    "type": "access_state",
+    "subject": "Helix Service Desk",
+    "value": "not_provisioned",
+    "quote": "Helix Service Desk has not yet been provisioned",
+    "date": "2026-10-14"
+   }
+  ],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-002"
+    ]
+   },
+   {
+    "type": "BLOCKED",
+    "reason": "Orion Portal awaiting application-owner approval (requested 7 days ago)",
+    "source_ids": [
+     "EV-002"
+    ],
+    "quote": "Orion Portal is still awaiting application-owner approval"
+   },
+   {
+    "type": "BLOCKED",
+    "reason": "Helix Service Desk not provisioned (requested 7 days ago)",
+    "source_ids": [
+     "EV-002"
+    ],
+    "quote": "Helix Service Desk has not yet been provisioned"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-10-07, Reallocation.",
+    "source_ids": [
+     "TR-002"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Nimbus; exact role not recorded.",
+    "source_ids": [
+     "TR-002"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-002"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "done",
+    "note": "Nova VPN, Orion Portal, Helix Service Desk.",
+    "source_ids": [
+     "EV-001"
+    ]
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "blocked",
+    "note": "2 of 3 systems not usable.",
+    "source_ids": [
+     "EV-002"
+    ]
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "blocked",
+    "note": "Access blockers have no named owner on the approval side.",
+    "source_ids": [
+     "EV-002"
+    ]
+   }
+  ],
+  "evidence_status": "Blocked",
+  "status_explanation": "Blocked: Orion Portal and Helix Service Desk are not usable 7 days after the request. Nova VPN is usable.",
+  "confidence": "high",
+  "access": [
+   {
+    "system": "Nova VPN",
+    "requested": true,
+    "approved": true,
+    "usable": true,
+    "label": "Usable",
+    "source_ids": [
+     "EV-001",
+     "EV-002"
+    ],
+    "fact_id": "F-002"
+   },
+   {
+    "system": "Orion Portal",
+    "requested": true,
+    "approved": false,
+    "usable": false,
+    "label": "Awaiting application-owner approval",
+    "source_ids": [
+     "EV-001",
+     "EV-002"
+    ],
+    "fact_id": "F-003"
+   },
+   {
+    "system": "Helix Service Desk",
+    "requested": true,
+    "approved": false,
+    "usable": false,
+    "label": "Not provisioned",
+    "source_ids": [
+     "EV-001",
+     "EV-002"
+    ],
+    "fact_id": "F-004"
+   }
+  ],
+  "actions": [
+   {
+    "action_id": "A-002",
+    "case_id": "ONB-002",
+    "action": "Chase application owner to approve Orion Portal",
+    "owner_role": "Access Support",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "Orion Portal awaiting approval since 7 Oct.",
+    "draft_text": "To: Access Support\nSubject: Leo Marin - Orion Portal approval (NIM-482)\n\nHello,\n\nLeo's Orion Portal account, requested on 7 Oct, is still awaiting application-owner approval. Could you escalate to the application owner and confirm an approval date by 16 Oct?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "EV-002"
+    ]
+   },
+   {
+    "action_id": "A-003",
+    "case_id": "ONB-002",
+    "action": "Ask Access Support for a Helix provisioning date",
+    "owner_role": "Access Support",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "Helix Service Desk not provisioned 7 days after request.",
+    "draft_text": "To: Access Support\nSubject: Leo Marin - Helix Service Desk provisioning (NIM-482)\n\nHello,\n\nLeo's Helix Service Desk account, requested on 7 Oct, has not been provisioned yet. Could you share the ticket number and an expected provisioning date?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "EV-002"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": null,
+  "days_since_update": 0
+ },
+ "GET /api/cases/ONB-003": {
+  "record": {
+   "case_id": "ONB-003",
+   "employee": "Nora Venn",
+   "start_date": "2026-09-28",
+   "movement": "New Hire",
+   "project": null,
+   "manager": "Tomas Reed",
+   "tracker_status": "On Track",
+   "last_update": "2026-09-30"
+  },
+  "contacts": {
+   "line_manager": "Tomas Reed",
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-003",
+    "case_id": "ONB-003",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-09-30",
+    "subject": "Tracker row ONB-003",
+    "text": "Employee: Nora Venn. Start: 2026-09-28. Movement: New Hire. Project: -. Manager: Tomas Reed. Status: On Track. Last update: 2026-09-30."
+   }
+  ],
+  "facts": [],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-003"
+    ]
+   },
+   {
+    "type": "MISSING",
+    "reason": "No project assigned",
+    "source_ids": [
+     "TR-003"
+    ],
+    "quote": "Project: -"
+   },
+   {
+    "type": "STALE",
+    "reason": "No update for 14 days",
+    "source_ids": [
+     "TR-003"
+    ],
+    "quote": "Last update: 2026-09-30"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-09-28, New Hire.",
+    "source_ids": [
+     "TR-003"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "missing",
+    "note": "No project assigned.",
+    "source_ids": [
+     "TR-003"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-003"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   }
+  ],
+  "evidence_status": "Can't judge yet",
+  "status_explanation": "Can't judge yet: no project assigned and the 'On Track' status is 14 days old.",
+  "confidence": "low",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-004",
+    "case_id": "ONB-003",
+    "action": "Confirm Nora's project and role",
+    "owner_role": "PMO Coordinator",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "No project assigned.",
+    "draft_text": "To: Tomas Reed\nSubject: Nora Venn - project assignment\n\nHello,\n\nNora started on 28 Sep but has no project in the tracker. Could you confirm her project and exact role?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "TR-003"
+    ]
+   },
+   {
+    "action_id": "A-005",
+    "case_id": "ONB-003",
+    "action": "Request a status update from the Line Manager",
+    "owner_role": "Line Manager",
+    "owner_name": "Tomas Reed",
+    "due_date": "2026-10-16",
+    "reason": "No update for 14 days.",
+    "draft_text": "To: Tomas Reed\nSubject: Nora Venn - status update\n\nHello,\n\nThe last update for Nora is from 30 Sep. Could you share her current status and any KT evidence?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "TR-003"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": null,
+  "days_since_update": 14
+ },
+ "GET /api/cases/ONB-004": {
+  "record": {
+   "case_id": "ONB-004",
+   "employee": "Aron Bell",
+   "start_date": "2026-10-01",
+   "movement": "Reallocation",
+   "project": "Helios",
+   "manager": null,
+   "tracker_status": "KT Started",
+   "last_update": "2026-10-11"
+  },
+  "contacts": {
+   "line_manager": null,
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-004",
+    "case_id": "ONB-004",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-11",
+    "subject": "Tracker row ONB-004",
+    "text": "Employee: Aron Bell. Start: 2026-10-01. Movement: Reallocation. Project: Helios. Manager: -. Status: KT Started. Last update: 2026-10-11."
+   }
+  ],
+  "facts": [],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-004"
+    ]
+   },
+   {
+    "type": "MISSING",
+    "reason": "No Line Manager assigned",
+    "source_ids": [
+     "TR-004"
+    ],
+    "quote": "Manager: -"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-10-01, Reallocation.",
+    "source_ids": [
+     "TR-004"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Helios; exact role not recorded.",
+    "source_ids": [
+     "TR-004"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "No Line Manager; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-004"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   }
+  ],
+  "evidence_status": "Can't judge yet",
+  "status_explanation": "Can't judge yet: no Line Manager is assigned and there is no KT evidence.",
+  "confidence": "low",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-006",
+    "case_id": "ONB-004",
+    "action": "Assign a Line Manager for Aron",
+    "owner_role": "HR",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "Manager field is empty; nobody owns blockers.",
+    "draft_text": "To: HR\nSubject: Aron Bell - Line Manager missing\n\nHello,\n\nAron moved to Helios on 1 Oct but has no Line Manager in the tracker. Could you confirm who owns his onboarding?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "TR-004"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": null,
+  "days_since_update": 3
+ },
+ "GET /api/cases/ONB-005": {
+  "record": {
+   "case_id": "ONB-005",
+   "employee": "Eva Stone",
+   "start_date": "2026-09-21",
+   "movement": "New Hire",
+   "project": "Orion",
+   "manager": "Luca Gray",
+   "tracker_status": "Ready with Support",
+   "last_update": "2026-10-13"
+  },
+  "contacts": {
+   "line_manager": "Luca Gray",
+   "technical_lead": "Technical Lead (Orion)",
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-005",
+    "case_id": "ONB-005",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-13",
+    "subject": "Tracker row ONB-005",
+    "text": "Employee: Eva Stone. Start: 2026-09-21. Movement: New Hire. Project: Orion. Manager: Luca Gray. Status: Ready with Support. Last update: 2026-10-13."
+   },
+   {
+    "evidence_id": "EV-003",
+    "case_id": "ONB-005",
+    "type": "email",
+    "from_role": "Technical Lead",
+    "to_role": null,
+    "date": "2026-10-13",
+    "subject": "Weekly KT update: Eva Stone",
+    "text": "Eva completed the first training topics and can handle standard requests with occasional support. Two complex scenarios still need to be covered. The Technical Lead classifies her as Ready with Support."
+   },
+   {
+    "evidence_id": "EV-004",
+    "case_id": "ONB-005",
+    "type": "email",
+    "from_role": "Line Manager",
+    "to_role": null,
+    "date": "2026-10-13",
+    "subject": "Conflicting progress update: Eva Stone",
+    "text": "From the local side everything looks complete and Eva is working independently. The Line Manager considers onboarding closed."
+   }
+  ],
+  "facts": [
+   {
+    "fact_id": "F-005",
+    "case_id": "ONB-005",
+    "source_id": "EV-003",
+    "type": "readiness_claim",
+    "subject": "Readiness",
+    "value": "Ready with Support",
+    "quote": "The Technical Lead classifies her as Ready with Support",
+    "date": "2026-10-13"
+   },
+   {
+    "fact_id": "F-006",
+    "case_id": "ONB-005",
+    "source_id": "EV-003",
+    "type": "kt_progress",
+    "subject": "Remaining KT",
+    "value": "2 complex scenarios open",
+    "quote": "Two complex scenarios still need to be covered",
+    "date": "2026-10-13"
+   },
+   {
+    "fact_id": "F-007",
+    "case_id": "ONB-005",
+    "source_id": "EV-004",
+    "type": "readiness_claim",
+    "subject": "Readiness",
+    "value": "Closed / Independent",
+    "quote": "The Line Manager considers onboarding closed",
+    "date": "2026-10-13"
+   }
+  ],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-005"
+    ]
+   },
+   {
+    "type": "CONFLICT",
+    "reason": "Technical Lead says Ready with Support; Line Manager says onboarding closed. Technical Lead wins.",
+    "source_ids": [
+     "EV-003",
+     "EV-004"
+    ],
+    "quote": "The Line Manager considers onboarding closed"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-09-21, New Hire.",
+    "source_ids": [
+     "TR-005"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Orion; exact role not recorded.",
+    "source_ids": [
+     "TR-005"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "done",
+    "note": "Line Manager Luca Gray; Technical Lead identified in KT update.",
+    "source_ids": [
+     "EV-003"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "done",
+    "note": "First training topics completed.",
+    "source_ids": [
+     "EV-003"
+    ]
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "done",
+    "note": "Handles standard requests with occasional support.",
+    "source_ids": [
+     "EV-003"
+    ]
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "missing",
+    "note": "Suggestion not yet confirmed by the Technical Lead in the tool.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   }
+  ],
+  "evidence_status": "Ready with Support",
+  "status_explanation": "Ready with Support: the Technical Lead's assessment outranks the Line Manager's. Two complex scenarios remain.",
+  "confidence": "medium",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-007",
+    "case_id": "ONB-005",
+    "action": "Technical Lead confirms readiness; tell Line Manager onboarding stays open",
+    "owner_role": "Technical Lead",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "Conflicting readiness statements.",
+    "draft_text": "To: Luca Gray\nSubject: Eva Stone - onboarding not closed yet\n\nHello,\n\nThe Technical Lead classifies Eva as Ready with Support; two complex scenarios still need to be covered. Onboarding therefore stays open until those are completed and validated.\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "EV-003",
+     "EV-004"
+    ]
+   },
+   {
+    "action_id": "A-008",
+    "case_id": "ONB-005",
+    "action": "Schedule the two remaining complex KT scenarios",
+    "owner_role": "Technical Lead",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "Open KT topics.",
+    "draft_text": "To: Technical Lead\nSubject: Eva Stone - remaining KT scenarios\n\nHello,\n\nCould you schedule the two remaining complex scenarios for Eva and share the dates?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "EV-003"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": {
+   "suggested_level": "Ready with Support",
+   "basis": "Technical Lead KT update (authority: Technical Lead > Line Manager > employee > tracker).",
+   "source_ids": [
+    "EV-003",
+    "EV-004"
+   ],
+   "fact_ids": [
+    "F-005",
+    "F-007"
+   ],
+   "still_missing": [
+    "Two complex scenarios still need to be covered",
+    "Expected readiness review date"
+   ],
+   "decision": null
+  },
+  "days_since_update": 1
+ },
+ "GET /api/cases/ONB-006": {
+  "record": {
+   "case_id": "ONB-006",
+   "employee": "Noah Lane",
+   "start_date": "2026-10-12",
+   "movement": "New Hire",
+   "project": "Atlas",
+   "manager": "Maya Ford",
+   "tracker_status": "Pre-Onboarding",
+   "last_update": "2026-10-12"
+  },
+  "contacts": {
+   "line_manager": "Maya Ford",
+   "technical_lead": null,
+   "kt_owner": "KT Owner (Atlas)",
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-006",
+    "case_id": "ONB-006",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-12",
+    "subject": "Tracker row ONB-006",
+    "text": "Employee: Noah Lane. Start: 2026-10-12. Movement: New Hire. Project: Atlas. Manager: Maya Ford. Status: Pre-Onboarding. Last update: 2026-10-12."
+   },
+   {
+    "evidence_id": "EV-008",
+    "case_id": "ONB-006",
+    "type": "email",
+    "from_role": "KT Owner",
+    "to_role": null,
+    "date": "2026-10-11",
+    "subject": "Documentation location: Project Atlas",
+    "text": "Training guide and runbook are available in /Team/Operations/Onboarding. The documents are project-owned and should not be copied outside that location. Keep only the folder reference in a central onboarding index."
+   }
+  ],
+  "facts": [
+   {
+    "fact_id": "F-008",
+    "case_id": "ONB-006",
+    "source_id": "EV-008",
+    "type": "doc_location",
+    "subject": "Atlas documentation",
+    "value": "/Team/Operations/Onboarding",
+    "quote": "Training guide and runbook are available in /Team/Operations/Onboarding",
+    "date": "2026-10-11"
+   }
+  ],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-006"
+    ]
+   },
+   {
+    "type": "MISSING",
+    "reason": "Start date passed but still Pre-Onboarding: onboarding start not confirmed",
+    "source_ids": [
+     "TR-006"
+    ],
+    "quote": "Status: Pre-Onboarding"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-10-12, New Hire.",
+    "source_ids": [
+     "TR-006"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Atlas; exact role not recorded.",
+    "source_ids": [
+     "TR-006"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-006"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "done",
+    "note": "Folder reference stored; documents not copied.",
+    "source_ids": [
+     "EV-008"
+    ]
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   }
+  ],
+  "evidence_status": "Can't judge yet",
+  "status_explanation": "Can't judge yet: start date was 12 Oct but the tracker still says Pre-Onboarding.",
+  "confidence": "low",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-009",
+    "case_id": "ONB-006",
+    "action": "Confirm with HR that Noah's Day-1 onboarding started",
+    "owner_role": "HR",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "Start date passed, status not updated.",
+    "draft_text": "To: HR\nSubject: Noah Lane - Day 1 confirmation\n\nHello,\n\nNoah's start date was 12 Oct but the tracker still shows Pre-Onboarding. Could you confirm his onboarding has started?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "TR-006"
+    ]
+   }
+  ],
+  "doc_links": [
+   {
+    "label": "Atlas training guide and runbook",
+    "path": "/Team/Operations/Onboarding",
+    "policy": "reference_only",
+    "source_id": "EV-008",
+    "fact_id": "F-008"
+   }
+  ],
+  "readiness": null,
+  "days_since_update": 2
+ },
+ "GET /api/cases/ONB-007": {
+  "record": {
+   "case_id": "ONB-007",
+   "employee": "Iris Moon",
+   "start_date": "2026-09-15",
+   "movement": "Reallocation",
+   "project": "Nova",
+   "manager": "Rita Cole",
+   "tracker_status": "On Track",
+   "last_update": "2026-09-20"
+  },
+  "contacts": {
+   "line_manager": "Rita Cole",
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-007",
+    "case_id": "ONB-007",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-09-20",
+    "subject": "Tracker row ONB-007",
+    "text": "Employee: Iris Moon. Start: 2026-09-15. Movement: Reallocation. Project: Nova. Manager: Rita Cole. Status: On Track. Last update: 2026-09-20."
+   },
+   {
+    "evidence_id": "EV-007",
+    "case_id": "ONB-007",
+    "type": "tracker-note",
+    "from_role": "PMO Coordinator",
+    "to_role": null,
+    "date": "2026-09-20",
+    "subject": "Stale tracker note: Iris Moon",
+    "text": "Shadowing started; access expected next week. No later tracker update exists."
+   }
+  ],
+  "facts": [
+   {
+    "fact_id": "F-009",
+    "case_id": "ONB-007",
+    "source_id": "EV-007",
+    "type": "kt_progress",
+    "subject": "KT",
+    "value": "Shadowing started",
+    "quote": "Shadowing started",
+    "date": "2026-09-20"
+   },
+   {
+    "fact_id": "F-010",
+    "case_id": "ONB-007",
+    "source_id": "EV-007",
+    "type": "access_state",
+    "subject": "Access",
+    "value": "expected next week",
+    "quote": "access expected next week",
+    "date": "2026-09-20"
+   }
+  ],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-007"
+    ]
+   },
+   {
+    "type": "STALE",
+    "reason": "No update for 24 days",
+    "source_ids": [
+     "TR-007"
+    ],
+    "quote": "Last update: 2026-09-20"
+   },
+   {
+    "type": "MISSING",
+    "reason": "Access expected by 27 Sep, never confirmed",
+    "source_ids": [
+     "EV-007"
+    ],
+    "quote": "access expected next week"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-09-15, Reallocation.",
+    "source_ids": [
+     "TR-007"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Nova; exact role not recorded.",
+    "source_ids": [
+     "TR-007"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-007"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "Access was expected the following week; never confirmed.",
+    "source_ids": [
+     "EV-007"
+    ]
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "done",
+    "note": "Shadowing started (20 Sep).",
+    "source_ids": [
+     "EV-007"
+    ]
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   }
+  ],
+  "evidence_status": "Can't judge yet",
+  "status_explanation": "Can't judge yet: the tracker says On Track, but nobody has updated the case in 24 days.",
+  "confidence": "low",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-010",
+    "case_id": "ONB-007",
+    "action": "Request a current status and access confirmation from Rita Cole",
+    "owner_role": "Line Manager",
+    "owner_name": "Rita Cole",
+    "due_date": "2026-10-16",
+    "reason": "No update for 24 days.",
+    "draft_text": "To: Rita Cole\nSubject: Iris Moon - status update\n\nHello,\n\nThe last update for Iris is from 20 Sep (shadowing started, access expected the following week). Could you confirm her current status and whether her access is usable?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "EV-007"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": null,
+  "days_since_update": 24
+ },
+ "GET /api/cases/ONB-008": {
+  "record": {
+   "case_id": "ONB-008",
+   "employee": "Theo Park",
+   "start_date": "2026-10-03",
+   "movement": "New Hire",
+   "project": "Pulse",
+   "manager": "Mark Hale",
+   "tracker_status": "Blocked",
+   "last_update": "2026-10-14"
+  },
+  "contacts": {
+   "line_manager": "Mark Hale",
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-008",
+    "case_id": "ONB-008",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-14",
+    "subject": "Tracker row ONB-008",
+    "text": "Employee: Theo Park. Start: 2026-10-03. Movement: New Hire. Project: Pulse. Manager: Mark Hale. Status: Blocked. Last update: 2026-10-14."
+   }
+  ],
+  "facts": [],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-008"
+    ]
+   },
+   {
+    "type": "MISSING",
+    "reason": "Tracker says Blocked but no blocker reason or owner recorded",
+    "source_ids": [
+     "TR-008"
+    ],
+    "quote": "Status: Blocked"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-10-03, New Hire.",
+    "source_ids": [
+     "TR-008"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Pulse; exact role not recorded.",
+    "source_ids": [
+     "TR-008"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-008"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "missing",
+    "note": "Blocker not named, no owner.",
+    "source_ids": [
+     "TR-008"
+    ]
+   }
+  ],
+  "evidence_status": "Can't judge yet",
+  "status_explanation": "Can't judge yet: Theo is marked Blocked, but nothing says what blocks him or who owns it.",
+  "confidence": "low",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-011",
+    "case_id": "ONB-008",
+    "action": "Ask Mark Hale what is blocking Theo and who owns it",
+    "owner_role": "Line Manager",
+    "owner_name": "Mark Hale",
+    "due_date": "2026-10-16",
+    "reason": "Blocked with no reason.",
+    "draft_text": "To: Mark Hale\nSubject: Theo Park - blocker details\n\nHello,\n\nTheo is marked Blocked in the tracker but no blocker is recorded. Could you tell us what is blocking him, who owns it and the expected resolution date?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "TR-008"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": null,
+  "days_since_update": 0
+ },
+ "GET /api/cases/ONB-009": {
+  "record": {
+   "case_id": "ONB-009",
+   "employee": "Lina West",
+   "start_date": "2026-10-06",
+   "movement": "Reallocation",
+   "project": null,
+   "manager": "Nina Cross",
+   "tracker_status": "KT Started",
+   "last_update": "2026-10-09"
+  },
+  "contacts": {
+   "line_manager": "Nina Cross",
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-009",
+    "case_id": "ONB-009",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-09",
+    "subject": "Tracker row ONB-009",
+    "text": "Employee: Lina West. Start: 2026-10-06. Movement: Reallocation. Project: -. Manager: Nina Cross. Status: KT Started. Last update: 2026-10-09."
+   },
+   {
+    "evidence_id": "EV-005",
+    "case_id": "ONB-009",
+    "type": "email",
+    "from_role": "PMO Coordinator",
+    "to_role": "Technical Manager",
+    "date": "2026-10-08",
+    "subject": "Unanswered request: Lina West",
+    "text": "Request to confirm Lina's exact project role, assigned KT owner and expected readiness date. No response recorded as of 14 Oct 2026."
+   }
+  ],
+  "facts": [
+   {
+    "fact_id": "F-011",
+    "case_id": "ONB-009",
+    "source_id": "EV-005",
+    "type": "request_open",
+    "subject": "Request to Technical Manager",
+    "value": "no response",
+    "quote": "No response recorded as of 14 Oct 2026",
+    "date": "2026-10-08"
+   }
+  ],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-009"
+    ]
+   },
+   {
+    "type": "MISSING",
+    "reason": "No project assigned",
+    "source_ids": [
+     "TR-009"
+    ],
+    "quote": "Project: -"
+   },
+   {
+    "type": "UNANSWERED",
+    "reason": "Request to Technical Manager unanswered for 6 days (4 working days)",
+    "source_ids": [
+     "EV-005"
+    ],
+    "quote": "No response recorded as of 14 Oct 2026"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-10-06, Reallocation.",
+    "source_ids": [
+     "TR-009"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "missing",
+    "note": "Project and exact role requested on 8 Oct, no answer.",
+    "source_ids": [
+     "EV-005"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-009"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No expected readiness date in any source.",
+    "source_ids": []
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "blocked",
+    "note": "Request unanswered.",
+    "source_ids": [
+     "EV-005"
+    ]
+   }
+  ],
+  "evidence_status": "Can't judge yet",
+  "status_explanation": "Can't judge yet: no project, and the request to confirm role, KT owner and readiness date has had no reply for 6 days.",
+  "confidence": "low",
+  "access": [],
+  "actions": [
+   {
+    "action_id": "A-012",
+    "case_id": "ONB-009",
+    "action": "Escalate the unanswered request to the Technical Manager",
+    "owner_role": "PMO Coordinator",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "No reply since 8 Oct.",
+    "draft_text": "To: Technical Manager\nSubject: Reminder: Lina West - role, KT owner and readiness date\n\nHello,\n\nOn 8 Oct we asked you to confirm Lina's exact project role, assigned KT owner and expected readiness date. We have not received a reply. Could you confirm these by 16 Oct?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "EV-005"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": null,
+  "days_since_update": 5
+ },
+ "GET /api/cases/ONB-010": {
+  "record": {
+   "case_id": "ONB-010",
+   "employee": "Owen Hart",
+   "start_date": "2026-09-29",
+   "movement": "New Hire",
+   "project": "Vega",
+   "manager": "Alex North",
+   "tracker_status": "Partially Ready",
+   "last_update": "2026-10-14"
+  },
+  "contacts": {
+   "line_manager": "Alex North",
+   "technical_lead": null,
+   "kt_owner": null,
+   "pmo_coordinator": "PMO Coordinator"
+  },
+  "role": null,
+  "evidence": [
+   {
+    "evidence_id": "TR-010",
+    "case_id": "ONB-010",
+    "type": "tracker",
+    "from_role": "Onboarding tracker",
+    "to_role": null,
+    "date": "2026-10-14",
+    "subject": "Tracker row ONB-010",
+    "text": "Employee: Owen Hart. Start: 2026-09-29. Movement: New Hire. Project: Vega. Manager: Alex North. Status: Partially Ready. Last update: 2026-10-14."
+   },
+   {
+    "evidence_id": "EV-006",
+    "case_id": "ONB-010",
+    "type": "check-in",
+    "from_role": "Employee",
+    "to_role": null,
+    "date": "2026-10-14",
+    "subject": "Employee check-in: Owen Hart",
+    "text": "I can complete the daily standard activities alone, but I still need help for exceptions and production changes. All tools are available. I have not yet received a date for the final readiness review."
+   }
+  ],
+  "facts": [
+   {
+    "fact_id": "F-012",
+    "case_id": "ONB-010",
+    "source_id": "EV-006",
+    "type": "readiness_claim",
+    "subject": "Self-assessment",
+    "value": "Ready with Support",
+    "quote": "I can complete the daily standard activities alone, but I still need help for exceptions and production changes",
+    "date": "2026-10-14"
+   },
+   {
+    "fact_id": "F-013",
+    "case_id": "ONB-010",
+    "source_id": "EV-006",
+    "type": "access_state",
+    "subject": "All tools",
+    "value": "usable",
+    "quote": "All tools are available",
+    "date": "2026-10-14"
+   },
+   {
+    "fact_id": "F-014",
+    "case_id": "ONB-010",
+    "source_id": "EV-006",
+    "type": "request_open",
+    "subject": "Readiness review date",
+    "value": "not received",
+    "quote": "I have not yet received a date for the final readiness review",
+    "date": "2026-10-14"
+   }
+  ],
+  "flags": [
+   {
+    "type": "MISSING",
+    "reason": "Technical Lead and KT Owner not recorded",
+    "source_ids": [
+     "TR-010"
+    ]
+   },
+   {
+    "type": "MISSING",
+    "reason": "No date for the final readiness review",
+    "source_ids": [
+     "EV-006"
+    ],
+    "quote": "I have not yet received a date for the final readiness review"
+   }
+  ],
+  "checklist": [
+   {
+    "id": 1,
+    "item": "Start date and movement type confirmed",
+    "state": "done",
+    "note": "Start 2026-09-29, New Hire.",
+    "source_ids": [
+     "TR-010"
+    ]
+   },
+   {
+    "id": 2,
+    "item": "Project and exact role confirmed",
+    "state": "done",
+    "note": "Project Vega; exact role not recorded.",
+    "source_ids": [
+     "TR-010"
+    ]
+   },
+   {
+    "id": 3,
+    "item": "Line Manager / Technical Lead / KT Owner identified",
+    "state": "missing",
+    "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+    "source_ids": [
+     "TR-010"
+    ]
+   },
+   {
+    "id": 4,
+    "item": "Required applications, accounts and permissions identified",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 5,
+    "item": "Access requests submitted and status tracked",
+    "state": "done",
+    "note": "Employee confirms all tools are available.",
+    "source_ids": [
+     "EV-006"
+    ]
+   },
+   {
+    "id": 6,
+    "item": "KT topics and learning activities agreed",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 7,
+    "item": "Shadowing / supported / independent execution evidence captured",
+    "state": "done",
+    "note": "Self-reported: standard activities alone, help for exceptions.",
+    "source_ids": [
+     "EV-006"
+    ]
+   },
+   {
+    "id": 8,
+    "item": "Expected readiness date recorded",
+    "state": "missing",
+    "note": "No date for the final readiness review.",
+    "source_ids": [
+     "EV-006"
+    ]
+   },
+   {
+    "id": 9,
+    "item": "Final readiness status validated by the technical owner",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 10,
+    "item": "Reusable KT documents or approved project-folder location recorded",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   },
+   {
+    "id": 11,
+    "item": "Open blockers assigned to an owner and followed to closure",
+    "state": "unknown",
+    "note": "No evidence either way.",
+    "source_ids": []
+   }
+  ],
+  "evidence_status": "Ready with Support",
+  "status_explanation": "Ready with Support (self-reported): Owen works alone on standard activities but needs help for exceptions. Needs Technical Lead validation.",
+  "confidence": "low",
+  "access": [
+   {
+    "system": "All required tools",
+    "requested": true,
+    "approved": true,
+    "usable": true,
+    "label": "Usable (employee confirmed)",
+    "source_ids": [
+     "EV-006"
+    ],
+    "fact_id": "F-013"
+   }
+  ],
+  "actions": [
+   {
+    "action_id": "A-013",
+    "case_id": "ONB-010",
+    "action": "Schedule Owen's final readiness review with the Technical Lead",
+    "owner_role": "Technical Lead",
+    "owner_name": null,
+    "due_date": "2026-10-16",
+    "reason": "No readiness review date.",
+    "draft_text": "To: Technical Lead\nSubject: Owen Hart - final readiness review\n\nHello,\n\nOwen reports he handles standard activities alone but still needs help for exceptions and production changes. He has no date for his final readiness review. Could you schedule it?\n\nThank you,\nPMO Coordinator",
+    "state": "proposed",
+    "source_ids": [
+     "EV-006"
+    ]
+   }
+  ],
+  "doc_links": [],
+  "readiness": {
+   "suggested_level": "Ready with Support",
+   "basis": "Employee self-assessment only (lowest authority). Tracker says Partially Ready.",
+   "source_ids": [
+    "EV-006"
+   ],
+   "fact_ids": [
+    "F-012"
+   ],
+   "still_missing": [
+    "Technical Lead observation of his work",
+    "Final readiness review date"
+   ],
+   "decision": null
+  },
+  "days_since_update": 0
+ },
+ "POST /api/cases/ONB-002/evidence/preview": {
+  "facts": [
+   {
+    "fact_id": "F-NEW-1",
+    "case_id": "ONB-002",
+    "source_id": "EV-NEW",
+    "type": "access_state",
+    "subject": "Orion Portal",
+    "value": "usable",
+    "quote": "Orion Portal access approved. Leo logged in successfully today",
+    "date": "2026-10-15"
+   },
+   {
+    "fact_id": "F-NEW-2",
+    "case_id": "ONB-002",
+    "source_id": "EV-NEW",
+    "type": "access_state",
+    "subject": "Helix Service Desk",
+    "value": "requested",
+    "quote": "Helix still pending, ticket HX-221",
+    "date": "2026-10-15"
+   }
+  ],
+  "rejected": []
+ },
+ "POST /api/cases/ONB-002/evidence": {
+  "case": {
+   "record": {
+    "case_id": "ONB-002",
+    "employee": "Leo Marin",
+    "start_date": "2026-10-07",
+    "movement": "Reallocation",
+    "project": "Nimbus",
+    "manager": "Sara Neri",
+    "tracker_status": "Access Pending",
+    "last_update": "2026-10-14"
+   },
+   "contacts": {
+    "line_manager": "Sara Neri",
+    "technical_lead": null,
+    "kt_owner": null,
+    "pmo_coordinator": "PMO Coordinator"
+   },
+   "role": null,
+   "evidence": [
+    {
+     "evidence_id": "TR-002",
+     "case_id": "ONB-002",
+     "type": "tracker",
+     "from_role": "Onboarding tracker",
+     "to_role": null,
+     "date": "2026-10-14",
+     "subject": "Tracker row ONB-002",
+     "text": "Employee: Leo Marin. Start: 2026-10-07. Movement: Reallocation. Project: Nimbus. Manager: Sara Neri. Status: Access Pending. Last update: 2026-10-14."
+    },
+    {
+     "evidence_id": "EV-001",
+     "case_id": "ONB-002",
+     "type": "email",
+     "from_role": "Project Manager",
+     "to_role": "Access Support",
+     "date": "2026-10-07",
+     "subject": "Access request: Leo Marin",
+     "text": "Please create Leo's Nova VPN, Orion Portal and Helix Service Desk accounts before his project start. Project code: NIM-482."
+    },
+    {
+     "evidence_id": "EV-002",
+     "case_id": "ONB-002",
+     "type": "email",
+     "from_role": "Access Support",
+     "to_role": "Project Manager",
+     "date": "2026-10-14",
+     "subject": "Delayed account: Leo Marin",
+     "text": "Nova VPN is active. Orion Portal is still awaiting application-owner approval. Helix Service Desk has not yet been provisioned."
+    },
+    {
+     "evidence_id": "EV-009",
+     "case_id": "ONB-002",
+     "type": "email",
+     "from_role": "Access Support",
+     "to_role": "PMO Coordinator",
+     "date": "2026-10-15",
+     "subject": "Access update: Leo Marin",
+     "text": "Orion Portal access approved. Leo logged in successfully today. Helix still pending, ticket HX-221."
+    }
+   ],
+   "facts": [
+    {
+     "fact_id": "F-001",
+     "case_id": "ONB-002",
+     "source_id": "EV-001",
+     "type": "access_state",
+     "subject": "Nova VPN",
+     "value": "requested",
+     "quote": "Please create Leo's Nova VPN, Orion Portal and Helix Service Desk accounts before his project start",
+     "date": "2026-10-07"
+    },
+    {
+     "fact_id": "F-002",
+     "case_id": "ONB-002",
+     "source_id": "EV-002",
+     "type": "access_state",
+     "subject": "Nova VPN",
+     "value": "usable",
+     "quote": "Nova VPN is active",
+     "date": "2026-10-14"
+    },
+    {
+     "fact_id": "F-003",
+     "case_id": "ONB-002",
+     "source_id": "EV-002",
+     "type": "access_state",
+     "subject": "Orion Portal",
+     "value": "approved_pending",
+     "quote": "Orion Portal is still awaiting application-owner approval",
+     "date": "2026-10-14"
+    },
+    {
+     "fact_id": "F-004",
+     "case_id": "ONB-002",
+     "source_id": "EV-002",
+     "type": "access_state",
+     "subject": "Helix Service Desk",
+     "value": "not_provisioned",
+     "quote": "Helix Service Desk has not yet been provisioned",
+     "date": "2026-10-14"
+    },
+    {
+     "fact_id": "F-9-1",
+     "case_id": "ONB-002",
+     "source_id": "EV-009",
+     "type": "access_state",
+     "subject": "Orion Portal",
+     "value": "usable",
+     "quote": "Orion Portal access approved. Leo logged in successfully today",
+     "date": "2026-10-15"
+    },
+    {
+     "fact_id": "F-9-2",
+     "case_id": "ONB-002",
+     "source_id": "EV-009",
+     "type": "access_state",
+     "subject": "Helix Service Desk",
+     "value": "requested",
+     "quote": "Helix still pending, ticket HX-221",
+     "date": "2026-10-15"
+    }
+   ],
+   "flags": [
+    {
+     "type": "MISSING",
+     "reason": "Technical Lead and KT Owner not recorded",
+     "source_ids": [
+      "TR-002"
+     ]
+    },
+    {
+     "type": "BLOCKED",
+     "reason": "Helix Service Desk still pending (ticket HX-221)",
+     "source_ids": [
+      "EV-009"
+     ],
+     "quote": "Helix still pending, ticket HX-221"
+    }
+   ],
+   "checklist": [
+    {
+     "id": 1,
+     "item": "Start date and movement type confirmed",
+     "state": "done",
+     "note": "Start 2026-10-07, Reallocation.",
+     "source_ids": [
+      "TR-002"
+     ]
+    },
+    {
+     "id": 2,
+     "item": "Project and exact role confirmed",
+     "state": "done",
+     "note": "Project Nimbus; exact role not recorded.",
+     "source_ids": [
+      "TR-002"
+     ]
+    },
+    {
+     "id": 3,
+     "item": "Line Manager / Technical Lead / KT Owner identified",
+     "state": "missing",
+     "note": "Line Manager known; Technical Lead and KT Owner not recorded.",
+     "source_ids": [
+      "TR-002"
+     ]
+    },
+    {
+     "id": 4,
+     "item": "Required applications, accounts and permissions identified",
+     "state": "done",
+     "note": "Nova VPN, Orion Portal, Helix Service Desk.",
+     "source_ids": [
+      "EV-001"
+     ]
+    },
+    {
+     "id": 5,
+     "item": "Access requests submitted and status tracked",
+     "state": "blocked",
+     "note": "1 of 3 systems not usable (Helix).",
+     "source_ids": [
+      "EV-009"
+     ]
+    },
+    {
+     "id": 6,
+     "item": "KT topics and learning activities agreed",
+     "state": "unknown",
+     "note": "No evidence either way.",
+     "source_ids": []
+    },
+    {
+     "id": 7,
+     "item": "Shadowing / supported / independent execution evidence captured",
+     "state": "unknown",
+     "note": "No evidence either way.",
+     "source_ids": []
+    },
+    {
+     "id": 8,
+     "item": "Expected readiness date recorded",
+     "state": "missing",
+     "note": "No expected readiness date in any source.",
+     "source_ids": []
+    },
+    {
+     "id": 9,
+     "item": "Final readiness status validated by the technical owner",
+     "state": "unknown",
+     "note": "No evidence either way.",
+     "source_ids": []
+    },
+    {
+     "id": 10,
+     "item": "Reusable KT documents or approved project-folder location recorded",
+     "state": "unknown",
+     "note": "No evidence either way.",
+     "source_ids": []
+    },
+    {
+     "id": 11,
+     "item": "Open blockers assigned to an owner and followed to closure",
+     "state": "blocked",
+     "note": "Access blockers have no named owner on the approval side.",
+     "source_ids": [
+      "EV-002"
+     ]
+    }
+   ],
+   "evidence_status": "Blocked",
+   "status_explanation": "Blocked: only Helix Service Desk remains (ticket HX-221). Nova VPN and Orion Portal are usable.",
+   "confidence": "high",
+   "access": [
+    {
+     "system": "Nova VPN",
+     "requested": true,
+     "approved": true,
+     "usable": true,
+     "label": "Usable",
+     "source_ids": [
+      "EV-001",
+      "EV-002"
+     ],
+     "fact_id": "F-002"
+    },
+    {
+     "system": "Orion Portal",
+     "requested": true,
+     "approved": true,
+     "usable": true,
+     "label": "Usable (logged in 15 Oct)",
+     "source_ids": [
+      "EV-009"
+     ],
+     "fact_id": "F-9-1"
+    },
+    {
+     "system": "Helix Service Desk",
+     "requested": true,
+     "approved": false,
+     "usable": false,
+     "label": "Pending, ticket HX-221",
+     "source_ids": [
+      "EV-009"
+     ],
+     "fact_id": "F-9-2"
+    }
+   ],
+   "actions": [
+    {
+     "action_id": "A-099",
+     "case_id": "ONB-002",
+     "action": "Chase Helix ticket HX-221",
+     "owner_role": "Access Support",
+     "owner_name": null,
+     "due_date": "2026-10-17",
+     "reason": "Helix still pending after Orion was resolved.",
+     "state": "proposed",
+     "source_ids": [
+      "EV-009"
+     ],
+     "draft_text": "To: Access Support\nSubject: Leo Marin - Helix ticket HX-221\n\nHello,\n\nOrion Portal is now working for Leo, thank you. Helix Service Desk is still pending under ticket HX-221. Could you share an expected provisioning date?\n\nThank you,\nPMO Coordinator"
+    }
+   ],
+   "doc_links": [],
+   "readiness": null,
+   "days_since_update": 0,
+   "last_update": "2026-10-15"
+  },
+  "changed": [
+   "access:Orion Portal",
+   "access:Helix Service Desk",
+   "flags",
+   "action:A-099",
+   "checklist:5",
+   "evidence:EV-009"
+  ]
+ },
+ "_note": "Frontend mock built from the API contract in the Team Design Doc. Replace with the backend's data/mock_api.json when available."
+}
