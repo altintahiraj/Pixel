@@ -225,6 +225,10 @@
     // Offline sample data has none: null.
     getBrief: (id) => call('getBrief', [id], 'GET', `/api/cases/${id}/brief`, null, () => null),
 
+    // Ask about this person: {answer, source_ids, generated_by}. Read-only. Offline sample data: not available.
+    ask: (id, question) => call('ask', [id, question], 'POST', `/api/cases/${id}/ask`, { question },
+      offline('Asking a question')),
+
     // Upload a message file (.pdf, .txt, .eml, .md) as the raw body. Returns the updated case (with `changed`).
     uploadEvidence: async (id, file, fromRole, date) => {
       const qs = new URLSearchParams({ filename: file.name, from_role: fromRole, date });

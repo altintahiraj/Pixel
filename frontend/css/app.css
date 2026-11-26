@@ -202,3 +202,7 @@ details.totals table { margin-top: 10px; max-width: 760px; }
 .brief-p { margin: 8px 0; line-height: 1.6; }
 .brief-p .src-link { margin-left: 6px; }
 .upload { margin-top: 12px; }
+.ask { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ask-row { display: flex; gap: 8px; margin-top: 4px; }
+.ask-row input { flex: 1; max-width: 560px; }
+.ask-answer { margin-top: 10px; padding: 10px 12px; background: var(--bg-soft); border-radius: 6px; }

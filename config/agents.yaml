@@ -159,17 +159,19 @@ agents:
     name: Progress Brief
     kind: llm
     pipeline: false            # runs on request (GET /api/cases/{id}/brief), not in the per-case pipeline
-    purpose: Writes a short, cited summary of one person's evidence for the user. It decides nothing.
-    triggers: [person page opened (cached; regenerated when the person's evidence changes)]
-    skills: [summarize_evidence]
+    purpose: Writes a short, cited summary of one person's evidence, and answers the user's questions about that person from the same evidence. It decides nothing.
+    triggers: [person page opened (brief, cached; regenerated when the person's evidence changes), question asked (POST /api/cases/<id>/ask)]
+    skills: [summarize_evidence, answer_question]
     inputs: [this person's messages and facts only; project-owned document references are never sent]
-    outputs: [paragraphs with the evidence ids they cite, generated_by (llm or template), as_of]
+    outputs: [brief - paragraphs with the evidence ids they cite, generated_by (llm or template), as_of; answer - text, source_ids, generated_by]
     rules:
       - B1 Only this person's messages and facts are used; doc_location facts (project documents) are left out and stay links in the case view.
       - B2 Every sentence must cite evidence ids; a sentence that cites none, or an id that is not this person's evidence, is dropped.
       - B3 A sentence with a date or a pace/status word (ahead, behind, on track, ready, ...) that its cited messages do not contain is dropped. The brief never states pace, dates or status beyond the facts.
       - B4 Offline or on any LLM error, a template lists the facts by date with their sources.
-    human_check: The user reads it as a summary; every sentence links to its source.
+      - B5 Answers follow B1-B3; when the evidence does not answer the question (or nothing survives the checks) the answer is "No evidence about this yet." Asking is read-only - nothing is stored or changed.
+      - B6 Offline or on an LLM error, the answer lists the facts whose subject, value or quote shares a word with the question, with their sources; with none, "No evidence about this yet."
+    human_check: The user reads the brief and the answers as summaries; every sentence links to its source.
 
 skills:
   route_event: Run every agent for the case, in the fixed order, on every event.
@@ -197,3 +199,4 @@ skills:
   draft_message: Write the follow-up text from a fixed template.
   index_reference: Record a document location without copying content.
   summarize_evidence: Summarize one person's evidence in cited sentences (LLM, checked; template fallback).
+  answer_question: Answer a question from one person's evidence in cited sentences (LLM, checked; keyword fallback).
