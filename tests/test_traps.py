@@ -10,7 +10,7 @@ from app.main import app
 ROOT = Path(__file__).resolve().parent.parent
 client = TestClient(app)
 MOCK = json.loads((ROOT / "data" / "mock_api.json").read_text())
-AGENTS_READY = False  # flip to True when the pipeline is implemented
+AGENTS_READY = True  # the live pipeline is implemented (DATA_SOURCE=pipeline in tests/conftest.py)
 needs_agents = pytest.mark.skipif(not AGENTS_READY, reason="agents not implemented yet")
 
 
@@ -40,7 +40,7 @@ def test_override_requires_reason():
     assert r.status_code == 400
 
 
-# ---------- data traps (currently checked against mock data; switch to pipeline output later) ----------
+# ---------- data traps (checked against the live pipeline through the API) ----------
 
 def test_eva_conflict_technical_lead_wins():
     c = case("ONB-005")
@@ -80,8 +80,13 @@ def test_atlas_docs_reference_only():
 # ---------- agent tests ----------
 
 @needs_agents
-def test_pipeline_matches_mock_for_all_cases():
-    ...  # TODO: run app.pipeline.run_case on each case and compare status + flag types with mock_api.json
+@pytest.mark.parametrize("cid", [f"ONB-{i:03d}" for i in range(1, 11)])
+def test_pipeline_matches_mock_for_all_cases(cid):
+    from app import pipeline
+    expected = MOCK["GET /api/cases/{id}"][cid]
+    got = pipeline.run_case(cid)
+    assert (got["evidence_status"], got["confidence"]) == (expected["evidence_status"], expected["confidence"])
+    assert {f["type"] for f in got["flags"]} == {f["type"] for f in expected["flags"]}
 
 
 # ---------- Validator (rules only): runs now, using the cached facts as input ----------

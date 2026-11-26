@@ -28,7 +28,7 @@
 
   <main class="wrap page">
     <h1>Onboarding progress</h1>
-    <p class="summary-line" x-show="!loading && cases.length" x-cloak>
+    <p class="summary-line" x-show="!loading && cases.length && !noForecast" x-cloak>
       <span class="count" x-text="Ui.plural(cases.length, 'person', 'people')"></span>:
       <template x-for="(p, i) in summary" :key="p.key">
         <span><span x-text="p.count + ' ' + p.label.toLowerCase()"></span><span x-text="i < summary.length - 1 ? ', ' : ''"></span></span>
@@ -103,20 +103,23 @@
               <div class="row-sub" x-text="c.manager ? 'Manager: ' + c.manager : 'Manager not recorded'"></div>
             </td>
             <td>
-              <span class="progress" :aria-label="`${c.progress ? c.progress.reached : 0} of ${c.progress ? c.progress.total : 5} milestones reached`">
+              <span x-show="!c.progress" class="faint">Not available</span>
+              <span x-show="c.progress" class="progress" :aria-label="c.progress ? `${c.progress.reached} of ${c.progress.total} milestones reached` : ''">
                 <span class="bar" aria-hidden="true"><span :style="`width:${pct(c)}%`"></span></span>
-                <span class="num" x-text="c.progress ? `${c.progress.reached}/${c.progress.total}` : '-'"></span>
+                <span class="num" x-text="c.progress ? `${c.progress.reached}/${c.progress.total}` : ''"></span>
               </span>
             </td>
             <td><span class="badge" :class="Ui.paceClass(c)" x-text="Ui.paceText(c)"></span></td>
             <td class="num">
-              <span x-text="Ui.fmtDate(c.target_date) || '-'"></span>
+              <span x-show="c.target_date" x-text="Ui.fmtDate(c.target_date)"></span>
+              <span x-show="!c.target_date" class="faint">Not available</span>
               <div class="row-sub" x-show="c.target_source === 'default'">default plan</div>
               <div class="row-sub" x-show="c.target_source === 'adjusted'">adjusted</div>
+              <div class="row-sub" x-show="c.target_source === 'evidence'">from evidence</div>
             </td>
             <td class="num">
               <span x-show="c.projected_ready_date" x-text="Ui.fmtDate(c.projected_ready_date)"></span>
-              <span x-show="!c.projected_ready_date" class="faint">Can't tell</span>
+              <span x-show="!c.projected_ready_date" class="faint" x-text="c.forecast_available ? &quot;Can't tell&quot; : 'Not available'"></span>
             </td>
           </tr>
         </template>
@@ -124,9 +127,9 @@
     </table>
     <p class="empty" x-show="!loading && cases.length && !visible.length" x-cloak>No people match these filters.</p>
 
-    <p class="notice notice-warn small" x-show="usesPlaceholder" x-cloak>
-      Pace, progress, target and projected dates are computed in this browser from the evidence until the
-      Progress Forecaster is available. Default plan: start date plus 40 working days.
+    <p class="notice small" x-show="!loading && noForecast" x-cloak>
+      Offline sample data: the backend is not running, so pace, progress, target and projected dates are not available.
+      Start the backend to see them.
     </p>
   </main>
 

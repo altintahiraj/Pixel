@@ -51,8 +51,9 @@ def evidence_for(case_id: str) -> list[dict]:
     return sorted(items, key=lambda e: e["date"])
 
 
-def new_evidence(case_id: str, text: str, from_role: str, ev_date: str, to_role: str | None = None) -> dict:
-    """Evidence pasted in the UI. Ids continue after the stored evidence."""
-    n = len(evidence_all()) + 1
+def new_evidence(case_id: str, text: str, from_role: str, ev_date: str, to_role: str | None = None,
+                 already_added: int = 0) -> dict:
+    """Evidence pasted in the UI. Ids continue after the stored evidence and any evidence added before."""
+    n = len(evidence_all()) + already_added + 1
     return dict(evidence_id=f"EV-{n:03d}", case_id=case_id, type="email", from_role=from_role,
                 to_role=to_role, date=ev_date, subject="New evidence", text=text)

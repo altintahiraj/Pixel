@@ -93,7 +93,7 @@ def extract_with_report(evidence: dict, start_id: int = 1) -> dict:
             result = llm.complete_json(prompt)
             if isinstance(result, dict) and isinstance(result.get("facts"), list):
                 break
-        except (ValueError, KeyError):
+        except Exception:   # invalid JSON, provider error, or no cached answer offline -> manual review
             result = None
     if result is None or not isinstance(result.get("facts"), list):
         return {"facts": [], "rejected_facts": [], "needs_review": True,

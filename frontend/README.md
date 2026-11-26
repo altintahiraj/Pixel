@@ -7,24 +7,41 @@ green = ahead / on track, amber = slightly behind, red = clearly behind or block
 | Screen | File | Logic |
 |---|---|---|
 | People (portfolio): pace summary, as-of date, search, filters, sortable table | `index.html` | `js/portfolio.js` |
-| Person: top line, target + adjust (with reason), why, milestones with receipts, tabs Evidence / Suggested follow-ups / History | `case.html?id=ONB-002` | `js/case.js` |
+| Person: top line, target + adjust (with reason), readiness + record technical-owner validation, why, milestones with receipts, tabs Evidence / Suggested follow-ups / History | `case.html?id=ONB-002` | `js/case.js` |
 | Onboarding overview (legacy employee view) | `employee.html?id=ONB-002` | `js/employee.js` |
 
-Shared: `js/common.js` (the one date formatter "14 Oct 2026", working days, pace labels, quote highlighting) and
-`js/client.js` (all data access, backend shape translation, and the Progress Forecaster placeholder).
+Shared: `js/common.js` (the one date formatter "14 Oct 2026", working days, pace labels and badges, quote highlighting) and
+`js/client.js` (all data access and the backend shape translation `normalizeCase` / `translateCase`).
 Load order on every page: `common.js`, `client.js`, page script, Alpine.
 
-## Placeholders (until the backend ships them)
-- `client.js` `addForecast`: computes `pace, pace_severity, pace_days, progress, target_date, target_source,
-  projected_ready_date, milestones, why, suggested_adjustment` only when the API response lacks them, so real values win.
-  Default plan: start date + 40 working days. Rules are documented in the comment above `addForecast`.
-- `POST /api/cases/{id}/target` does not exist yet: on 404/405 the new target is kept in localStorage and labelled
-  "saved in this browser only (prototype)". Action decisions are also remembered there because the mock backend does not persist them.
-- `?as_of=YYYY-MM-DD` is sent to `/api/cases` and `/api/cases/{id}`; the backend may ignore it for now.
+## What comes from the API (nothing is computed in the browser)
+- Pace and forecast (Progress Forecaster, `DATA_SOURCE=pipeline`): `as_of, target_date, target_source (default | evidence | adjusted),
+  target_source_ids, plan_working_days, plan_basis, progress {reached, total}, pace, pace_days, pace_severity, pace_self_reported,
+  projected_ready_date, suggested_adjustment {new_date, reason, state}, milestones, reasons`.
+  Rows of `GET /api/cases` carry the same summary fields plus `manager`.
+- Milestones `{id, name, expected_date, reached_date, source_ids, quote, status: reached | no_evidence | pending, self_reported, level?}`:
+  Status shows "Reached <date>" with an evidence link (quote highlighted), "No evidence" or "Not due yet". M5 shows the validated level.
+- Why: `reasons [{text, source_ids, kind, type?, flag_id?, milestone_id?}]`, each with its source links.
+- Readiness: `readiness.validated {level, source_id, quote, note, by, date, recorded_at}` shows "Validated: ..., by the Technical Lead, <date>"
+  with its receipt; without it the suggestion shows as "Suggested: ... (pending technical-owner validation)".
+- Pace badge shows "self-reported" when `pace_self_reported` is true (employee-only progress is capped at on track).
+- History tab: `GET /api/cases/{id}/audit` (server log: target_adjusted, validation_recorded, action_approved/rejected, evidence_added).
+- `?as_of=YYYY-MM-DD` is sent only when the user picks a date other than the scenario date; otherwise the backend uses the scenario
+  date, or the latest evidence date when newer.
+
+Writes (all stored and audited by the backend; nothing is kept in the browser):
+- `POST /api/cases/{id}/target {new_date, reason}` returns the updated case; a 400 `detail` (no reason, bad date) is shown under the form.
+  "Use this date" on a suggestion only fills in the form.
+- `POST /api/cases/{id}/validation {level, source_id, note}` returns the updated case. Level comes from `meta.readiness_levels`;
+  Source lists only this person's evidence whose `from_role` is in `meta.technical_owner_roles`. Without such evidence the
+  button is disabled with "No Technical Lead or Technical Manager message yet. Add one as evidence first." A 400 `detail` is shown inline.
+- `POST /api/actions/{id}/decision {decision, edited_text?}`; the page then reloads the case to show the stored state.
+- `POST /api/cases/{id}/evidence` returns the case plus `changed`.
 
 ## Run without the backend
-The pages load `mock/mock_api.json` automatically when `/api/...` is not available.
-They must be served over HTTP (opening the file directly will not load data):
+The pages load `mock/mock_api.json` automatically when `/api/...` is not available. That offline sample data has no
+forecast fields, so pace, progress, target, projected date, why and milestones show "Not available", and target changes and
+validations say they need the live backend. They must be served over HTTP (opening the file directly will not load data):
 
 ```bash
 cd frontend
@@ -32,20 +49,21 @@ python -m http.server 5500
 # open http://localhost:5500
 ```
 
-To reset the demo data (approvals, target changes, saved evidence), run `PixelClient.resetMock()` in the browser console.
+To reset offline changes (approvals, saved evidence), run `PixelClient.resetMock()` in the browser console.
 
 ## Run with the backend
 `uvicorn app.main:app --reload` and open http://localhost:8000. `client.js` calls the real endpoints first and only
-falls back to the mock when an endpoint does not exist (404).
+falls back to the offline sample data when the backend is not there (network error, or a 404 "Not Found" for the route).
+Backend errors such as 400 details or an unknown case are shown to the user, never hidden by the fallback.
 
 When the backend team wants `js/api.js` used, expose it as `window.api` and add `<script src="js/api.js"></script>`
 **before** `js/client.js` in the 3 HTML files. `client.js` then delegates to `window.api.<function>` for: `getMeta, getCases, getCase, getAudit,
-previewEvidence, saveEvidence, decideAction, decideReadiness`. If their function names differ, only `client.js` changes.
+previewEvidence, saveEvidence, decideAction, setTarget, recordValidation`. If their function names differ, only `client.js` changes.
 
-## Data contract the screens expect (please confirm, backend team)
-Built from the Team Design Doc. Example values: `mock/mock_api.json`.
+## Base data contract (from `data/mock_api.json`; forecast and validation fields are listed above)
+Example values of the older shape: `mock/mock_api.json`.
 
-- `GET /api/meta` → `{reference_date, mock_mode, provider}`
+- `GET /api/meta` → `{reference_date, mock_mode, provider, data_source, technical_owner_roles, readiness_levels, paces, milestones}`
 - `GET /api/cases` → `[{case_id, employee, project, start_date, movement, tracker_status, evidence_status, confidence, flags[], days_since_update, open_actions}]`
 - `GET /api/cases/{id}` →
   - `record {case_id, employee, start_date, movement, project, manager, tracker_status, last_update}`
@@ -62,6 +80,6 @@ Built from the Team Design Doc. Example values: `mock/mock_api.json`.
 - `POST /api/cases/{id}/evidence/preview` body `{text, from_role, date}` → `{facts[], rejected[]}`
 - `POST /api/cases/{id}/evidence` body `{text, from_role, date, facts[]}` → `{case, changed[]}`
   where `changed` uses keys `access:<system>`, `action:<action_id>`, `checklist:<id>`, `evidence:<id>`, `flags`, `status`
-- `POST /api/actions/{action_id}/decision` body `{decision: approve|reject, edited_text?}` → updated case
-- `POST /api/cases/{id}/readiness` body `{decision: confirm|override, level?, reason?}` → updated case
-- `GET /api/cases/{id}/audit` → `[{at, actor, event, detail}]`
+- `POST /api/actions/{action_id}/decision` body `{decision: approve|reject, edited_text?}` → `{action_id, state, sent: false, ...}`
+- `POST /api/cases/{id}/readiness` is kept by the backend for the old contract only; the screens use `/validation`.
+- `GET /api/cases/{id}/audit` → `[{at, actor, event, detail, source_ids}]`

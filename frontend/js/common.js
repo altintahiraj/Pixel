@@ -64,14 +64,19 @@
       if (c.pace === 'behind') return c.pace_severity === 'slightly' ? 'slightly' : 'clearly';
       return PACE[c.pace] ? c.pace : 'cant_tell';
     },
-    paceLabel: (c) => PACE[Ui.paceKey(c)].label,
+    paceLabel: (c) => (Ui.hasPace(c) ? PACE[Ui.paceKey(c)].label : 'Not available'),
     paceClass: (c) => PACE[Ui.paceKey(c)].cls,
-    // Badge text with days, e.g. "Clearly behind 3d" (d = working days).
+    // Badge text with days, e.g. "Clearly behind 3d" (d = working days), "On track · self-reported"
+    // (progress only the employee reports: capped at on track until the technical owner validates it).
+    // "Not available" when the data has no forecast at all (offline sample data).
     paceText(c) {
+      if (!Ui.hasPace(c)) return 'Not available';
       const k = Ui.paceKey(c);
       const days = c && c.pace_days ? ` ${c.pace_days}d` : '';
-      return PACE[k].label + (k === 'ahead' || k === 'slightly' || k === 'clearly' ? days : '');
+      return PACE[k].label + (k === 'ahead' || k === 'slightly' || k === 'clearly' ? days : '')
+        + (c.pace_self_reported ? ' · self-reported' : '');
     },
+    hasPace: (c) => !!c && c.pace !== undefined && c.pace !== null,
     PACE_KEYS: ['clearly', 'slightly', 'cant_tell', 'on_track', 'ahead'],
     PACE,
 

@@ -93,6 +93,29 @@ planner:
   # Otherwise the owner is the role that reported the delay (e.g. Access Support).
   blocked_owner_unknown_markers: [approval]
 
+# Progress Forecaster (agents.yaml "forecaster", rules F1-F8). Assumptions to confirm with the Business Owner.
+forecast:
+  default_plan_working_days: 60       # start date -> expected readiness when no date is recorded (New Hire)
+  plan_by_movement:
+    Reallocation: 40
+  # Most specific match wins: project + role > role > project > movement > default.
+  # role matches a role_info fact of the case (exact text, case-insensitive). Example:
+  #   - {project: Orion, role: Service Desk Analyst, working_days: 50}
+  plan_overrides: []
+  m1_working_days: 2                  # access usable within 2 working days of the start date
+  milestone_shares:                   # share of the plan at which each later milestone is expected
+    M2: 0.15
+    M3: 0.40
+    M4: 0.75
+    M5: 1.0
+  on_track_tolerance_working_days: 2  # within this many working days either way = on track
+  slightly_behind_max_working_days: 5 # behind by more than this = clearly behind
+  technical_owner_roles: [Technical Lead, Technical Manager]   # only these can validate (M5, "Ready")
+  # A validation at one of these levels means the person is ready: it ends the forecast (projected = validation date).
+  # Lower validated levels mark M5 with their receipt but pace keeps coming from the execution milestones.
+  ready_levels: [Ready, Ready with Support]     # assumption: brief section 8 "operational for the agreed scope"
+  self_reported_roles: [Employee]     # progress only from these can never make pace "ahead"
+
 storage_rules:
   store_credentials: false
   copy_project_documents: false     # keep folder references only (Email 8)
