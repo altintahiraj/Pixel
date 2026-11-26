@@ -106,7 +106,9 @@ pace_self_reported, projected_ready_date, milestones, reasons, suggested_adjustm
   furthest reached one; ahead = how early the furthest one was reached. Blocked access is always behind (clearly).
   Self-reported progress (Employee) never makes pace "ahead": it is capped at `on_track` with `pace_self_reported: true`.
 - `cant_tell` when stale, project or start date missing, or only the tracker speaks.
-- The final milestone (M5) is reached only by a recorded technical-owner validation. `suggested_adjustment
+- The final milestone (M5) is reached only by a recorded technical-owner validation. Only a validation at a ready level
+  (`forecast.ready_levels`: Ready, Ready with Support) drives pace; it ends the forecast (`ready_validated`, projected = validation date).
+  The target-change reason is in `target_reason`. `suggested_adjustment
   {new_date, reason, state: "proposed"}` is never applied.
 
 ## API (pipeline mode)

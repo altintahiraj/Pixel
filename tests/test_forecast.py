@@ -197,3 +197,26 @@ def test_f8_accepting_the_suggestion_rebaselines_the_plan():
     assert c["suggested_adjustment"] is None and c["projected_ready_date"] == suggested
     assert ms(c)["M1"]["expected_date"] == "2026-10-14", "expected dates move with the target (3 working days)"
     assert c["pace"] == "behind" and c["pace_days"] == 0, "still blocked, but no longer late against the new plan"
+
+
+def test_f2_validation_below_ready_marks_m5_but_does_not_drive_pace():
+    st = state.load()
+    st["validations"]["ONB-005"] = [dict(level="Partially Ready", source_id="EV-003", note=None, at="x", by="Business Owner")]
+    c = run("ONB-005", st=st)
+    assert ms(c)["M5"]["status"] == "reached" and not c["ready_validated"]
+    plain = run("ONB-005")
+    assert (c["pace"], c["pace_days"], c["projected_ready_date"]) == (plain["pace"], plain["pace_days"], plain["projected_ready_date"])
+
+
+def test_f2_validation_at_a_ready_level_ends_the_forecast():
+    st = state.load()
+    st["validations"]["ONB-005"] = [dict(level="Ready with Support", source_id="EV-003", note=None, at="x", by="Business Owner")]
+    c = run("ONB-005", st=st)
+    assert c["ready_validated"] and c["projected_ready_date"] == "2026-10-13"
+    assert any(r["text"].startswith("Readiness validated: Ready with Support") for r in c["reasons"])
+
+
+def test_f3_target_reason_is_exposed():
+    st = state.load()
+    st["targets"]["ONB-002"] = [dict(new_date="2026-12-18", reason="Access delay accepted")]
+    assert run("ONB-002", st=st)["target_reason"] == "Access delay accepted"

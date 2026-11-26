@@ -159,7 +159,7 @@ def run_case(case_id: str, as_of: str | None = None, st: dict | None = None) -> 
 SUMMARY_KEYS = ("case_id", "employee", "project", "manager", "start_date", "movement", "tracker_status",
                 "evidence_status", "confidence", "flags", "days_since_update", "severity",
                 "as_of", "target_date", "target_source", "progress", "pace", "pace_days", "pace_severity",
-                "pace_self_reported", "projected_ready_date", "suggested_adjustment")
+                "pace_self_reported", "projected_ready_date", "suggested_adjustment", "ready_validated")
 
 
 def summary(c: dict) -> dict:

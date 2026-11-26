@@ -6,7 +6,8 @@ all numbers come from rules.yaml `forecast`.
   F1 Milestones M1-M5. A milestone is reached only with a receipt (source_id + quote). No implied
      milestones: one without a receipt is "no_evidence" (due) or "pending" (not due yet).
   F2 M1 needs every system's latest access state to be usable. M5 is reached only by a recorded
-     technical-owner validation (Technical Lead or Technical Manager source).
+     technical-owner validation (Technical Lead or Technical Manager source). Only a validation at a ready
+     level (rules.yaml forecast.ready_levels) drives pace; it ends the forecast (projected = validation date).
   F3 Target date: the user's latest adjustment, else a recorded expected readiness date, else the plan
      (start date + plan working days; plan by project/role override, movement, or default).
   F4 Expected date of each milestone: M1 start + m1_working_days, others start + share of the plan.
@@ -150,7 +151,7 @@ def forecast(case: dict, evidence: list[dict], facts: list[dict], flags: list[di
     if valid:
         v = valid[-1]
         got["M5"] = dict(reached_date=v["date"], source_ids=[v["source_id"]], quote=v["quote"],
-                         self_reported=False, level=v["level"])
+                         self_reported=False, level=v["level"], by=v.get("by"))
 
     milestones = []
     for i, (mid, name) in enumerate(MILESTONES):
@@ -166,6 +167,9 @@ def forecast(case: dict, evidence: list[dict], facts: list[dict], flags: list[di
                                status=status, self_reported=bool(r and r["self_reported"]),
                                **({"level": r["level"]} if r and "level" in r else {})))
     reached = [m for m in milestones if m["status"] == "reached"]
+    # A validation at a ready level ends the forecast; a lower level marks M5 but does not drive pace.
+    ready_validated = bool(got.get("M5") and got["M5"]["level"] in fc["ready_levels"])
+    for_pace = [m for m in reached if m["id"] != "M5" or ready_validated]
 
     # ---------- F6, F5 pace ----------
     reasons: list[dict] = []
@@ -192,7 +196,7 @@ def forecast(case: dict, evidence: list[dict], facts: list[dict], flags: list[di
 
     pace, severity, days, shift, self_reported = "cant_tell", None, None, 0, False
     if not cant:
-        furthest = reached[-1] if reached else None
+        furthest = for_pace[-1] if for_pace else None
         after = milestones[milestones.index(furthest) + 1:] if furthest else milestones
         nxt = next((m for m in after if m["status"] != "reached"), None)
         behind = working_days_between(_d(nxt["expected_date"]), _d(as_of)) \
@@ -238,6 +242,11 @@ def forecast(case: dict, evidence: list[dict], facts: list[dict], flags: list[di
                f"(start date + {plan_days} working days)", [])
 
     projected = shift_working_days(_d(target), shift).isoformat() if target and pace != "cant_tell" else None
+    if ready_validated:
+        m5 = got["M5"]
+        projected = m5["reached_date"]
+        reason(f"Readiness validated: {m5['level']}, by the {m5['by'] or 'technical owner'} on {fmt(m5['reached_date'])}",
+               m5["source_ids"], milestone_id="M5")
 
     # ---------- F8 suggestion, never applied ----------
     suggestion = None
@@ -250,6 +259,7 @@ def forecast(case: dict, evidence: list[dict], facts: list[dict], flags: list[di
                                      + (f": {drivers[0]}" if drivers else ""))
 
     return dict(as_of=as_of, target_date=target, target_source=target_source, target_source_ids=target_ids,
+                target_reason=adjustments[-1].get("reason") if adjustments else None, ready_validated=ready_validated,
                 plan_working_days=plan_days, plan_basis=plan_basis, milestones=milestones,
                 progress=dict(reached=len(reached), total=len(milestones)),
                 pace=pace, pace_days=days, pace_severity=severity, pace_self_reported=self_reported,

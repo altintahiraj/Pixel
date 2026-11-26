@@ -111,6 +111,9 @@ forecast:
   on_track_tolerance_working_days: 2  # within this many working days either way = on track
   slightly_behind_max_working_days: 5 # behind by more than this = clearly behind
   technical_owner_roles: [Technical Lead, Technical Manager]   # only these can validate (M5, "Ready")
+  # A validation at one of these levels means the person is ready: it ends the forecast (projected = validation date).
+  # Lower validated levels mark M5 with their receipt but pace keeps coming from the execution milestones.
+  ready_levels: [Ready, Ready with Support]     # assumption: brief section 8 "operational for the agreed scope"
   self_reported_roles: [Employee]     # progress only from these can never make pace "ahead"
 
 storage_rules:
