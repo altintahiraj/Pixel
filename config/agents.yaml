@@ -1,41 +1,44 @@
-# Agent registry: the single source of truth for who does what.
-# Served at GET /api/agents, shown in each case's agent trace, and rendered into docs/AGENTS.md.
+# Agent registry: the single source of truth for who does what. It describes the code as it is.
+# Served at GET /api/agents; each case's agent trace lists every agent with its skills from here.
 # kind: rules = deterministic code | llm = uses the language model | hybrid = rules decide, LLM writes text
 # The only user is the Business Owner (brief section 2, "Management"). "The user" below means the Business Owner.
 # The tool never decides: rules compute, the LLM writes text, the user approves anything sent or changed.
+# Numbers and patterns used by the rules live in config/rules.yaml.
 
 agents:
   - id: orchestrator
     name: Orchestrator
     kind: rules
-    purpose: Runs the specialist agents in order for a case, passes outputs between them, and records the trace and audit log.
-    triggers: [case opened, new evidence saved, action decided, readiness validation recorded, target adjusted, as-of date changed]
+    purpose: Runs every specialist agent for a case in a fixed order, passes outputs between them, builds the case view and the agent trace, and saves stable actions and milestones after each change.
+    triggers: [case opened, case list requested, new evidence saved, action decided, technical-owner validation recorded, target adjusted, as-of date changed]
     skills: [route_event, record_audit]
-    inputs: [case record, evidence, saved decisions]
-    outputs: [full case view, agent trace, audit entries]
+    inputs: [case record, messages, stored facts, technical-owner validations, target adjustments, stored actions, as-of date (from the SQLite store, app/db.py)]
+    outputs: [full case view, summary row, agent trace, stored actions and milestones]
     rules:
-      - Agents run in a fixed order (extractor, validator, readiness, reconciler, forecaster, planner, writer, curator); no agent calls another directly.
-      - Every state change is written to the audit log with its evidence and actor.
-      - State lives in SQLite (app/db.py). Actions keep stable ids; an action no longer generated stays listed as it was (still_needed false), never deleted.
-      - After a technical-owner validation the related CONFLICT flag is marked resolved ("Resolved by technical-owner validation (<source_id>)") and kept; its follow-ups stay proposed.
-      - Lists and synthetic people never call the LLM (template explanations only).
+      - Every agent runs for every event, in a fixed order (extractor, validator, readiness, reconciler, forecaster, planner, writer, curator); no agent calls another directly.
+      - The as-of date defaults to the scenario date, or the latest evidence date when newer; evidence dated after it is ignored.
+      - Facts are extracted once per message and stored; later runs read the stored facts.
+      - Actions keep stable ids; the same proposed action keeps its id and decision, and an action no longer generated stays listed as it was (still_needed false). Nothing is deleted.
+      - After a technical-owner validation the related CONFLICT flag is marked resolved ("Resolved by technical-owner validation (<source_id>)") and kept; it no longer lowers confidence, and its follow-ups stay proposed.
+      - Case lists and synthetic people never call the LLM (template explanations only).
+      - Every user change (evidence added, action decided, validation recorded, target adjusted) is written to the audit log by the API with its actor and source ids.
     human_check: none (coordination only)
 
   - id: extractor
     name: Evidence Extractor
     kind: llm
     purpose: Turns one unstructured message into structured facts, each with an exact quote.
-    triggers: [new evidence]
+    triggers: [new evidence (preview and save)]
     skills: [extract_facts, verify_quote, validate_fact_schema]
-    inputs: [one email, check-in or tracker note]
-    outputs: [facts with source_id and quote, rejected facts with reasons]
+    inputs: [one message - email, check-in or uploaded text file]
+    outputs: [facts with source_id and quote, rejected facts with reasons, needs_review]
     rules:
       - E1 The LLM only proposes facts; it decides nothing.
       - E2 A fact whose quote is not found word for word in the source is rejected.
-      - E3 Unknown fact types or values are rejected.
-      - E4 Invalid output is retried once, then marked for manual review.
+      - E3 Unknown fact types, and access_state or request_open values outside the allowed list, are rejected.
+      - E4 Invalid output (an LLM error, or an answer that is not an object with a facts list) is retried once; if the second answer is invalid too, no facts are kept and the message is marked needs_review.
       - E5 Tracker rows are never sent to the LLM.
-    human_check: The user reviews extracted facts before new evidence is saved.
+    human_check: The user previews the extracted facts before new evidence is saved.
 
   - id: validator
     name: Validator
@@ -43,28 +46,39 @@ agents:
     purpose: Checks whether the case information can be trusted and what blocks progress.
     triggers: [after extraction]
     skills: [check_required_fields, check_staleness, check_access_states, check_open_requests, check_readiness_claims]
-    inputs: [case record, evidence, facts, rules.yaml]
-    outputs: [flags with severity and receipts, 11-item checklist]
+    inputs: [case record, messages, facts, rules.yaml]
+    outputs: [flags with severity and receipts, 11-item checklist, owner and next follow-up per delayed account]
     rules:
-      - V1-V12 as listed in app/agents/validator.py; thresholds from rules.yaml.
-      - Only "usable" access counts as done.
+      - Before any check, only the latest access_state per system and request_open per subject count; older facts are history and raise no flags.
+      - V1 Required field blank (project, manager, start date, movement) -> MISSING (high when the project is missing).
+      - V2 No activity for more than stale_after_days -> STALE.
+      - V3 Access requested or approved but not usable after the start date -> BLOCKED, per system. Only "usable" counts as done.
+      - V4 A delayed account whose message names no owner and no next follow-up date -> MISSING, naming those systems. Owner and date are read from the message that reports the delay (access_follow_up patterns in rules.yaml).
+      - V5 Access mentioned but its state never confirmed -> MISSING.
+      - V6 Request with no reply after unanswered_after_working_days -> UNANSWERED.
+      - V7 Open item someone is waiting for -> MISSING.
+      - V8 Tracker says Blocked but no blocker evidence -> MISSING.
+      - V9 Readiness claims disagree between sources -> CONFLICT.
+      - V10 Readiness claimed but no readiness date -> MISSING.
+      - V11 Progress claimed only by the tracker -> MISSING.
+      - V12 Start date passed but still Pre-Onboarding -> MISSING.
     human_check: none (flags are explainable and sourced)
 
   - id: readiness
     name: Readiness Assessor
     kind: rules
-    purpose: Suggests a readiness level from observed execution evidence, using source authority.
+    purpose: Suggests a readiness level from readiness claims and observed execution evidence, using source authority.
     triggers: [after validation]
     skills: [rank_authority, map_execution_to_level]
-    inputs: [facts, flags, rules.yaml]
-    outputs: [suggested level, basis, sources, pending Technical Lead decision]
+    inputs: [facts, flags, messages (who sent them), rules.yaml]
+    outputs: [suggested level, basis, sources, authority, self_reported, conflict flag ids, pending technical-owner decision]
     rules:
-      - R1 Technical Lead > Technical Manager > Line Manager > Employee > Tracker.
-      - R2 Independent on part of the scope and supported on the rest = Partially Ready, unless the Technical Lead classifies otherwise.
-      - R3 No suggestion from shadowing alone or from training counts.
-      - R4 A suggestion is never final until the Technical Lead confirms or overrides it.
+      - R1 A readiness claim that names a known level wins by authority - Technical Lead > Technical Manager > Line Manager > Employee > Tracker; ties go to the latest; a claim that is not a level (e.g. "Closed / independent") is ignored.
+      - R2 Without such a claim, execution evidence decides - independent on part and supported on the rest = Partially Ready; supported only = Supported; independent only = Ready with Support (then R5 applies).
+      - R3 No suggestion from shadowing alone or from training counts (done / open topics).
+      - R4 A suggestion is never final; it stays pending until the user records a technical-owner validation.
       - R5 "Ready" and "Ready with Support" come only from the technical owner (Technical Lead or Technical Manager). From anyone else (Line Manager, Employee, tracker) such a level is capped at "Partially Ready" and the basis says so.
-    human_check: The user records the technical owner's confirmation or override, citing the technical owner's message; an override needs a reason.
+    human_check: The user records the technical owner's validation (level and source message); it confirms or overrides the suggestion.
 
   - id: reconciler
     name: Status Reconciler
@@ -72,46 +86,46 @@ agents:
     purpose: Decides the evidence-based status and confidence, and explains it in one sentence.
     triggers: [after readiness assessment]
     skills: [decide_status, explain_status]
-    inputs: [tracker status, flags, readiness suggestion]
+    inputs: [case record (tracker status), open flags, readiness suggestion or validated level]
     outputs: [evidence status, confidence, explanation]
     rules:
-      - S1 Any blocked access or unexplained "Blocked" -> Blocked.
-      - S2 Missing core fields, stale, unanswered or missed start -> Can't judge yet.
-      - S3 Otherwise the readiness suggestion, else the tracker stage with low confidence.
-      - S4 The LLM writes only the explanation; it cannot change status or confidence.
+      - S1 Any BLOCKED flag, or V8 (tracker says Blocked without a reason) -> Blocked; confidence high when evidence shows it, low when only the tracker says so.
+      - S2 V1, STALE, UNANSWERED or V12 -> Can't judge yet; confidence low when stale, unanswered or the project is missing, else medium.
+      - S3 Otherwise the validated level or the readiness suggestion (medium with an open CONFLICT or self-reported, else high); without one, the tracker stage with low confidence if it is a valid status, else Can't judge yet (low).
+      - S4 The LLM writes only the explanation; it cannot change status or confidence. Any LLM error, and every list or synthetic case, uses a template built from the flag reasons.
     human_check: The user sees tracker status and evidence status side by side.
 
   - id: forecaster
     name: Progress Forecaster
     kind: rules
-    purpose: Tracks each person's progress against an expected readiness date and shows pace, projected readiness date and why.
-    triggers: [after reconciliation, target adjusted, as-of date changed]
+    purpose: Tracks each person's progress against an expected readiness date and shows pace, projected readiness date and the reasons.
+    triggers: [after reconciliation]
     skills: [map_milestones, set_target, compute_pace, project_ready_date, suggest_adjustment]
-    inputs: [case record, facts, flags, readiness suggestion, technical-owner validations, user target adjustments, as-of date, rules.yaml]
-    outputs: [milestones with expected and reached dates and receipts, progress (reached/total), target date and its source, pace (ahead / on_track / behind / cant_tell) with days, projected readiness date, why (reasons with sources), suggested target adjustment (proposed)]
+    inputs: [case record, messages, facts, flags, technical-owner validations, target adjustments, as-of date, rules.yaml]
+    outputs: [milestones (expected and reached dates, receipts, status reached / no_evidence / pending), progress (reached/total), target date and its source, pace (ahead / on_track / behind / cant_tell) with working days and severity, self-reported mark, projected readiness date, validated level and date, reasons with sources, suggested target adjustment (proposed)]
     rules:
-      - F1 Milestones, in order (brief sections 7 and 8) - M1 access usable, M2 shadowing, M3 supported execution, M4 independent execution, M5 technical-owner validation. A milestone is reached only with a receipt (source_id + exact quote); the tracker alone never reaches one. No implied milestones - without a receipt a milestone shows no_evidence once due (pending before), and does not count for pace.
-      - F2 M1 counts only when every system's latest access state is usable. M5 is reached only by a technical-owner validation recorded by the user with a Technical Lead or Technical Manager source; Line Manager and self-reported claims never reach it, so "Ready" comes only from technical-owner validation.
-      - F3 Target date = the user's latest adjustment, else an expected readiness date recorded in evidence, else the plan - start date + plan working days (60 by default, Reallocation 40, overridable per project and role in rules.yaml), shown as "default".
-      - F4 Expected date of each milestone = start date + its share of the plan, from rules.yaml. A user adjustment re-baselines - every expected date moves by the working days the target moved.
+      - F1 Milestones, in order (brief sections 7 and 8) - M1 access usable, M2 shadowing, M3 supported execution, M4 independent execution, M5 technical-owner validation. A milestone is reached only with a receipt (source_id + exact quote); the tracker alone never reaches one. No implied milestones - without a receipt a milestone shows no_evidence once due (pending before) and does not count for pace.
+      - F2 M1 counts only when every system's latest access state is usable. M5 is reached only by a technical-owner validation recorded by the user with a Technical Lead or Technical Manager source. Only a validation at a ready level (Ready, Ready with Support) drives pace; it ends the forecast (projected = validation date). A lower level marks M5 with its receipt and pace keeps coming from the execution milestones.
+      - F3 Target date = the user's latest adjustment, else an expected readiness date recorded in evidence, else the plan - start date + plan working days (60 by default, Reallocation 40, overridable per project and role), shown as "default".
+      - F4 Expected date of each milestone = start date + its share of the plan. A user adjustment re-baselines - every expected date moves by the working days the target moved.
       - F5 Pace uses only evidenced milestones - behind = working days past the expected date of the next milestone after the furthest reached one; ahead = how early the furthest one was reached. Projected readiness date = target date plus or minus those days.
-      - F6 Pace is cant_tell when the case is stale, project or start date is missing, or only the tracker speaks; behind when access is blocked (always clearly) or beyond the tolerance (slightly up to 5 working days, clearly beyond); ahead beyond the tolerance; otherwise on_track. Self-reported progress (Employee) never makes pace ahead - it is capped at on_track and marked self-reported until technical-owner validation.
-      - F7 Every pace and projection lists its reasons - every flag, the overdue and missing milestones, the default target - with source ids.
-      - F8 The tool never changes a target date. It may propose an adjustment when the projection misses the target; only the user changes the target, with a required reason, recorded in the audit log.
+      - F6 Pace is cant_tell when the case is stale, the project or start date is missing, or only the tracker speaks; behind when access is blocked (always clearly) or beyond the tolerance (slightly up to 5 working days, clearly beyond); ahead beyond the tolerance; otherwise on_track. Self-reported progress (Employee) never makes pace ahead - it is capped at on_track and marked self-reported.
+      - F7 Every pace and projection lists its reasons - every flag (resolved ones marked), the overdue and missing milestones, the default target - with source ids.
+      - F8 The tool never changes a target date. It proposes an adjustment when the projection is more than the tolerance after the target; only the user changes the target, with a required reason, recorded in the audit log.
     human_check: The user reads pace and projection with their reasons and decides whether to adjust the target date (reason required).
 
   - id: planner
     name: Next-Action Planner
     kind: rules
-    purpose: Turns flags into concrete actions with an owner, a due date and a reason.
-    triggers: [after reconciliation]
+    purpose: Turns flags into concrete follow-up actions with an owner, a due date and a reason.
+    triggers: [after forecasting]
     skills: [pick_action, resolve_owner, add_working_days]
-    inputs: [flags, case contacts, readiness, rules.yaml]
-    outputs: [action cards (proposed)]
+    inputs: [case record, flags, readiness, messages, facts, rules.yaml]
+    outputs: [action cards (proposed), each with owner, due date, reason, flag ids and the request for the writer]
     rules:
-      - P1 One action per owner and problem; related flags are grouped.
-      - P2 Unknown owner -> PMO Coordinator.
-      - P3 Due in 1 working day for high severity, otherwise 2.
+      - P1 One action per owner and problem; related flags are grouped - one action per blocked system (V4 joins it); an unanswered request is escalated to its recipient with the related MISSING flags; a conflict informs the lower authority; a pending readiness suggestion asks the Technical Lead to confirm and set a date (or the line manager to name one); everything else is one update request to the line manager.
+      - P2 Owner - a person or role named in the evidence first (V4); else the role that reported the delay; else, when the owner is unknown (an unnamed approver, or no line manager), the PMO Coordinator.
+      - P3 Due in 1 working day for high severity, otherwise 2, counted from the later of the scenario date and the latest evidence date, skipping weekends.
     human_check: The user approves, edits or rejects every action.
 
   - id: writer
@@ -120,49 +134,49 @@ agents:
     purpose: Drafts a short, polite follow-up message for each proposed action.
     triggers: [after planning]
     skills: [draft_message]
-    inputs: [action, case facts]
+    inputs: [action (owner, reason, the planner's request), case record (employee, project)]
     outputs: [draft text per action]
     rules:
       - W1 Use only facts from the case; no invented dates, names or promises.
       - W2 Template only for now; an LLM version must fall back to this template when the LLM is unavailable.
-      - W3 Nothing is sent; drafts wait for approval.
+      - W3 Nothing is sent; drafts wait for approval and are sent by the user.
     human_check: The user edits the draft before approving; the user sends it.
 
   - id: curator
     name: Knowledge Curator
     kind: rules
     purpose: Keeps a central index of reusable KT material as folder references only.
-    triggers: [after extraction]
+    triggers: [after writing (last step)]
     skills: [index_reference]
-    inputs: [doc_location facts]
-    outputs: [doc links per case, knowledge index per project]
+    inputs: [doc_location facts, their messages]
+    outputs: [doc links per case (label, path, source_id, note), knowledge index per project and path (GET /api/knowledge)]
     rules:
-      - K1 Store the folder path and owner, never a copy of the documents.
-      - K2 Mark material as project-owned when the source says it must not be copied.
+      - K1 Store the folder path and its source message, never a copy of the documents.
+      - K2 Mark material "Project-owned - reference only, do not copy" when the source says it must not be copied.
     human_check: none
 
 skills:
-  route_event: Decide which agents run for an event and in what order.
-  record_audit: Append a timestamped entry with actor, event and source ids.
+  route_event: Run every agent for the case, in the fixed order, on every event.
+  record_audit: Append a timestamped entry with actor, event, detail and source ids (written by the API).
   extract_facts: Ask the LLM for candidate facts from one message (JSON).
   verify_quote: Check that a quote appears word for word in its source.
-  validate_fact_schema: Reject unknown fact types and impossible values.
+  validate_fact_schema: Reject unknown fact types and values outside the allowed list.
   check_required_fields: Flag blank project, manager, start date or movement.
   check_staleness: Flag cases with no activity beyond the threshold.
-  check_access_states: Separate requested, approved and usable access.
+  check_access_states: Separate requested, approved and usable access; find the owner and next follow-up of delayed accounts.
   check_open_requests: Find requests with no reply and items still awaited.
   check_readiness_claims: Detect disagreeing readiness claims and missing dates.
   rank_authority: Order sources by who may judge readiness.
-  map_execution_to_level: Map shadowing / supported / independent evidence to a level.
+  map_execution_to_level: Map supported / independent evidence to a level, capped by R5.
   decide_status: Apply status rules S1-S3.
-  explain_status: Write a one-sentence explanation (LLM, template fallback).
-  map_milestones: Map receipted facts to milestones M1-M5 with reached dates.
-  set_target: Choose the target date - user adjustment, recorded expected date, or default plan.
-  compute_pace: Compare reached milestones with expected dates at the as-of date.
-  project_ready_date: Shift the target date by the pace days.
+  explain_status: Write a one-sentence explanation (LLM, template fallback; template only for lists and synthetic cases).
+  map_milestones: Map receipted facts and validations to milestones M1-M5 with reached dates.
+  set_target: Choose the target date - user adjustment, recorded expected date, or plan.
+  compute_pace: Compare evidenced milestones with expected dates at the as-of date.
+  project_ready_date: Shift the target date by the pace days (or use the validation date).
   suggest_adjustment: Propose (never apply) a new target date with its reason.
   pick_action: Choose the action type for a group of flags.
-  resolve_owner: Find the person or role responsible, with fallback.
+  resolve_owner: Find the person or role responsible - named in the evidence, the reporting role, or the PMO Coordinator.
   add_working_days: Compute due dates on working days.
-  draft_message: Write the follow-up text (LLM, template fallback).
+  draft_message: Write the follow-up text from a fixed template.
   index_reference: Record a document location without copying content.

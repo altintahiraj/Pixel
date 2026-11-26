@@ -29,6 +29,7 @@ Rules (config/agents.yaml, id "planner"; values in rules.yaml "planner", "thresh
 Every card is "proposed": nothing is sent or changed until a human approves it. draft_text is a fixed
 template here; the Follow-up Writer replaces it with an LLM draft.
 """
+from app.agents import validator
 from app.data import case_suffix
 from datetime import date, timedelta
 
@@ -100,14 +101,16 @@ def propose(case: dict, flags: list[dict], readiness: dict | None, rules: dict,
     blocked = [f for f in left if f["type"] == "BLOCKED"]
     v4 = [f for f in left if f.get("rule") == "V4"]
     take(blocked + v4)
+    follow = validator.access_followups(facts, evidence, rules)
     plans = []
     for f in blocked:
         fact = next((x for x in facts if x["type"] == "access_state" and x["source_id"] in f["source_ids"]
                      and f["reason"].startswith(x["subject"] + " ")), None)
         system = fact["subject"] if fact else f["reason"].split(" not usable")[0]
         quote = (fact or {}).get("quote", "").lower()
-        if fact and fact.get("owner"):
-            owner, known = fact["owner"], True
+        named = follow.get(system, {}).get("owner")
+        if named:                # V4: the message names the owner
+            owner, known = named, True
         elif any(m in quote for m in pl["blocked_owner_unknown_markers"]):
             owner, known = fallback, False
         else:
